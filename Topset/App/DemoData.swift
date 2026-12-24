@@ -18,6 +18,7 @@ enum DemoData {
             ("Leg_Press", [(360, [10, 10, 9]), (360, [11, 11, 10]), (360, [12, 12, 12]), (370, [11, 11, 10]), (370, [12, 12, 12])], 3),
             ("Plank", [(0, [40, 35]), (0, [45, 40]), (0, [45, 45]), (0, [50, 45]), (0, [55, 50])], nil),
         ]
+        context.exercise(history[0].key)?.notes = "Bench pins at 6. Pinkies on the rings, elbows tucked."
         for week in 0..<5 {
             let day = Workout(name: "Demo")
             day.bodyweight = 178

@@ -32,7 +32,7 @@ final class WorkoutEntry {
     var exerciseName: String = ""
     var kindRaw: String = ExerciseKind.weighted.rawValue
     var notes: String = ""
-    /// Working sets on the card when the workout ended, done or not.
+    /// Straight sets on the card when the workout ended, done or not.
     var plannedSets: Int = 0
     /// Copy of the workout's end, so history can be fetched per exercise.
     var finishedAt: Date?
@@ -59,7 +59,10 @@ final class WorkoutEntry {
 
     var kind: ExerciseKind { ExerciseKind(rawValue: kindRaw) ?? .weighted }
     var sortedSets: [SetEntry] { sets.sorted { $0.order < $1.order } }
-    var workingSets: [SetEntry] { sortedSets.filter { !$0.isWarmup } }
+    /// Everything except warm-ups. This is what counts as volume.
+    var workingSets: [SetEntry] { sortedSets.filter(\.type.countsTowardVolume) }
+    /// Straight sets only, without warm-ups and drop sets. This is what targets are built from.
+    var targetSets: [SetEntry] { sortedSets.filter(\.type.countsTowardTarget) }
     var nextSet: SetEntry? { sortedSets.first { !$0.isDone } }
     /// Zero is a real answer for bodyweight work, but not for a bar, or a first go on an assisted machine.
     func needsWeight(_ weight: Double) -> Bool {
@@ -72,7 +75,9 @@ final class WorkoutEntry {
 final class SetEntry {
     var uuid: UUID = UUID()
     var order: Int = 0
-    var isWarmup: Bool = false
+    /// Nil in databases from before set types existed; `isWarmup` then decides.
+    var typeRaw: String?
+    private(set) var isWarmup: Bool = false
     var weight: Double = 0
     /// Reps, or seconds for timed exercises.
     var amount: Int = 0
@@ -82,10 +87,19 @@ final class SetEntry {
     var completedAt: Date?
     var entry: WorkoutEntry?
 
-    init(order: Int, weight: Double, amount: Int, isWarmup: Bool = false) {
+    init(order: Int, weight: Double, amount: Int, type: SetType = .normal) {
         self.order = order
         self.weight = weight
         self.amount = amount
-        self.isWarmup = isWarmup
+        typeRaw = type.rawValue
+        isWarmup = type == .warmup
+    }
+
+    var type: SetType {
+        get { typeRaw.flatMap(SetType.init) ?? (isWarmup ? .warmup : .normal) }
+        set {
+            typeRaw = newValue.rawValue
+            isWarmup = newValue == .warmup
+        }
     }
 }

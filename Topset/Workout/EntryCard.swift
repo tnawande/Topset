@@ -9,21 +9,32 @@ struct EntryCard: View {
         let edit: (SetEntry) -> Void
         let effort: (SetEntry, Int?) -> Void
         let deleteSet: (SetEntry) -> Void
-        let addSet: (_ warmup: Bool) -> Void
-        let swap, settings, howTo, remove, deload, newRange: () -> Void
+        let setType: (SetEntry, SetType) -> Void
+        let addSet: (SetType) -> Void
+        let note, swap, settings, howTo, remove, deload, newRange: () -> Void
     }
 
     let entry: WorkoutEntry
     let isOpen: Bool
     let actions: Actions
     @Environment(\.modelContext) private var context
-    @State private var last: [(weight: Double, amount: Int)] = []
-    @State private var lastDate: Date?
+    /// A query, not a one-off fetch, so edits to the pinned note show up straight away.
+    @Query private var exercises: [Exercise]
+    @State private var last: [(type: SetType, weight: Double, amount: Int)] = []
+
+    init(entry: WorkoutEntry, isOpen: Bool, actions: Actions) {
+        (self.entry, self.isOpen, self.actions) = (entry, isOpen, actions)
+        let key = entry.exerciseKey
+        _exercises = Query(filter: #Predicate { $0.key == key })
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
             if isOpen {
+                if let note = exercises.first?.notes, !note.isEmpty {
+                    Button(action: actions.note) { PinnedNote(text: note) }.buttonStyle(.plain).accessibilityHint("Edits the note")
+                }
                 target
                 if entry.plateauSessions > 0 { plateau }
                 VStack(spacing: 0) {
@@ -33,9 +44,10 @@ struct EntryCard: View {
                                isNext: set === entry.nextSet, actions: actions)
                     }
                 }
-                HStack(spacing: 10) {
-                    Button("Add set") { actions.addSet(false) }
-                    Button("Add warm-up") { actions.addSet(true) }
+                HStack(spacing: 8) {
+                    Button("Add set") { actions.addSet(.normal) }
+                    Button("Warm-up") { actions.addSet(.warmup) }.accessibilityLabel("Add warm-up")
+                    Button("Drop set") { actions.addSet(.drop) }.accessibilityLabel("Add drop set")
                 }
                 .buttonStyle(QuietButtonStyle())
             }
@@ -46,8 +58,7 @@ struct EntryCard: View {
         .onTapGesture { if !isOpen { actions.open() } }
         .task(id: entry.uuid) {
             let session = WorkoutFlow(context: context).history(entry.exerciseKey, limit: 1).first { $0.kindRaw == entry.kindRaw }
-            last = session?.workingSets.filter(\.isDone).map { ($0.weight, $0.amount) } ?? []
-            lastDate = session?.finishedAt
+            last = session?.sortedSets.filter(\.isDone).map { ($0.type, $0.weight, $0.amount) } ?? []
         }
     }
 
@@ -66,6 +77,7 @@ struct EntryCard: View {
             Spacer(minLength: 0)
             PlateProgress(entry: entry)
             Menu {
+                Button("Pinned note", systemImage: "pin", action: actions.note)
                 Button("Swap exercise", systemImage: "arrow.left.arrow.right", action: actions.swap)
                 Button("Rep range and increment", systemImage: "slider.horizontal.3", action: actions.settings)
                 Button("How to do it", systemImage: "photo", action: actions.howTo)
@@ -81,8 +93,8 @@ struct EntryCard: View {
     private var summary: String {
         let done = entry.workingSets.filter(\.isDone)
         if !done.isEmpty { return done.map { LiveWorkoutView.describe($0, entry.kind) }.joined(separator: ", ") }
-        guard let weight = entry.targetWeight, let amount = entry.targetAmounts.first else { return "\(entry.workingSets.count) sets" }
-        return "\(entry.workingSets.count) sets, \(Format.set(weight: weight, amount: amount, kind: entry.kind))"
+        guard let weight = entry.targetWeight, let amount = entry.targetAmounts.first else { return "\(entry.targetSets.count) sets" }
+        return "\(entry.targetSets.count) sets, \(Format.set(weight: weight, amount: amount, kind: entry.kind))"
     }
 
     private var target: some View {
@@ -128,11 +140,16 @@ struct EntryCard: View {
     }
 
     private func marker(_ set: SetEntry) -> String {
-        set.isWarmup ? "W" : "\((entry.workingSets.firstIndex { $0 === set } ?? 0) + 1)"
+        set.type.letter ?? "\((entry.targetSets.firstIndex { $0 === set } ?? 0) + 1)"
     }
 
     private func previous(_ set: SetEntry) -> String? {
-        guard !set.isWarmup, let index = entry.workingSets.firstIndex(where: { $0 === set }), last.indices.contains(index) else { return nil }
+        // Match like with like: second straight set to second straight set, first drop to first drop.
+        func group(_ type: SetType) -> SetType { type == .failure ? .normal : type }
+        let kind = group(set.type)
+        let last = last.filter { group($0.type) == kind }
+        guard let index = entry.sortedSets.filter({ group($0.type) == kind }).firstIndex(where: { $0 === set }),
+              last.indices.contains(index) else { return nil }
         return "Last \(Format.set(weight: last[index].weight, amount: last[index].amount, kind: entry.kind))"
     }
 }
@@ -148,7 +165,7 @@ private struct SetRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text(marker).font(.numeral(20)).foregroundStyle(isNext ? Color.plateText : Color.dim).frame(width: 20)
+            typeMenu
             Button { actions.edit(set) } label: {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
@@ -158,15 +175,15 @@ private struct SetRow: View {
                         }
                         Text(Format.amount(set.amount, kind: kind)).font(.numeral(32))
                     }
-                    .foregroundStyle(set.isWarmup ? Color.dim : Color.ink)
+                    .foregroundStyle(set.type == .warmup ? Color.dim : Color.ink)
                     if let last { Text(last).font(.label).foregroundStyle(Color.dim) }
                 }
                 .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
                 .contentShape(.rect)
             }
-            .accessibilityLabel("Set \(marker), \(needsWeight ? "no weight yet" : Format.weight(set.weight, kind: kind)), \(set.amount) \(kind.amountLabel.lowercased())")
+            .accessibilityLabel("\(spokenName), \(needsWeight ? "no weight yet" : Format.weight(set.weight, kind: kind)), \(set.amount) \(kind.amountLabel.lowercased())")
             .accessibilityHint("Edits this set")
-            if set.isDone && !set.isWarmup { effort }
+            if set.isDone && set.type == .normal { effort }
             Button { actions.toggle(set) } label: {
                 Image(systemName: "checkmark")
                     .font(.system(size: 20, weight: .heavy))
@@ -178,12 +195,37 @@ private struct SetRow: View {
             }
             // The checkmark symbol alone would read as "selected" on every row.
             .accessibilityRemoveTraits(set.isDone ? [] : .isSelected)
-            .accessibilityLabel(set.isDone ? "Undo set \(marker)" : "Log set \(marker)")
+            .accessibilityLabel((set.isDone ? "Undo " : "Log ") + spokenName)
         }
         .buttonStyle(.plain)
         .contextMenu {
             Button("Delete set", systemImage: "trash", role: .destructive) { actions.deleteSet(set) }
         }
+    }
+
+    private var spokenName: String {
+        switch set.type {
+        case .normal: "set \(marker)"
+        case .failure: "set to failure"
+        case .warmup, .drop: set.type.label.lowercased()
+        }
+    }
+
+    private var typeMenu: some View {
+        Menu {
+            Picker("Set type", selection: Binding(get: { set.type }, set: { actions.setType(set, $0) })) {
+                ForEach(SetType.allCases) { Text($0.label).tag($0) }
+            }
+        } label: {
+            Text(marker).font(.numeral(20))
+                .foregroundStyle(isNext ? Color.plateText : Color.dim)
+                .frame(width: 34, height: 34)
+                .background(Color.raised, in: .circle)
+                .frame(width: 40, height: 58)
+                .contentShape(.rect)
+        }
+        .accessibilityLabel("Set type")
+        .accessibilityValue(set.type.label)
     }
 
     private var effort: some View {
@@ -215,7 +257,7 @@ struct PlateProgress: View {
                 RoundedRectangle(cornerRadius: 2)
                     .fill(set.isDone ? Color.plate : Color.raised)
                     .overlay(RoundedRectangle(cornerRadius: 2).stroke(set.isDone ? .clear : Color.dim.opacity(0.5), lineWidth: 1))
-                    .frame(width: 7, height: 26)
+                    .frame(width: 7, height: set.type == .drop ? 16 : 26)
             }
         }
         .padding(.horizontal, 7)

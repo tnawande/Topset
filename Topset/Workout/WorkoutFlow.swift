@@ -61,14 +61,14 @@ struct WorkoutFlow {
     @discardableResult
     func swap(_ entry: WorkoutEntry, for exercise: Exercise) -> WorkoutEntry {
         guard let workout = entry.workout else { return entry }
-        let doneCount = entry.workingSets.filter(\.isDone).count
-        let remaining = max(1, entry.workingSets.count - doneCount)
+        let doneCount = entry.targetSets.filter(\.isDone).count
+        let remaining = max(1, entry.targetSets.count - doneCount)
         let replacement = append(exercise, sets: remaining, to: workout)
         var entries = workout.sortedEntries.filter { $0 !== replacement }
         let index = entries.firstIndex { $0 === entry } ?? entries.endIndex
         if entry.sets.contains(where: \.isDone) {
             // Remember the plan, so one good set out of three never earns a weight increase.
-            entry.plannedSets = entry.workingSets.count
+            entry.plannedSets = entry.targetSets.count
             for set in entry.sets where !set.isDone { delete(set) }
             entries.insert(replacement, at: min(index + 1, entries.endIndex))
         } else {
@@ -146,11 +146,12 @@ struct WorkoutFlow {
     func replan(_ entry: WorkoutEntry) {
         guard let exercise = context.exercise(entry.exerciseKey) else { return }
         guard !entry.sets.contains(where: \.isDone) else { return }
-        let warmups = entry.sortedSets.filter(\.isWarmup)
-        let count = max(1, entry.workingSets.count)
-        for set in entry.workingSets { delete(set) }
+        let warmups = entry.sortedSets.filter { $0.type == .warmup }
+        let drops = entry.sortedSets.filter { $0.type == .drop }
+        let count = max(1, entry.targetSets.count)
+        for set in entry.targetSets { delete(set) }
         plan(entry, for: exercise, sets: count)
-        renumber(sets: warmups + entry.workingSets)
+        renumber(sets: warmups + entry.targetSets + drops)
         context.commit()
     }
 
@@ -158,7 +159,7 @@ struct WorkoutFlow {
     func deload(_ entry: WorkoutEntry) {
         guard let weight = entry.deloadWeight else { return }
         let stuck = entry.targetWeight ?? weight
-        for set in entry.workingSets where !set.isDone { set.weight = weight }
+        for set in entry.targetSets where !set.isDone { set.weight = weight }
         entry.targetWeight = weight
         entry.targetReason = "Deload: about 10% lighter to recover, then build back up past "
             + "\(Format.weight(stuck, kind: entry.kind))."
@@ -202,8 +203,8 @@ struct WorkoutFlow {
         set.weight = max(0, weight)
         set.amount = max(0, amount)
         set.repsLeft = repsLeft
-        if set.weight != old, !set.isWarmup {
-            for later in set.entry?.workingSets ?? [] where later.order > set.order && !later.isDone && later.weight == old {
+        if set.weight != old, set.type.countsTowardTarget {
+            for later in set.entry?.targetSets ?? [] where later.order > set.order && !later.isDone && later.weight == old {
                 later.weight = set.weight
             }
         }
@@ -215,20 +216,36 @@ struct WorkoutFlow {
         context.commit()
     }
 
-    func addSet(to entry: WorkoutEntry, warmup: Bool = false) {
+    func setType(_ set: SetEntry, _ type: SetType) {
+        set.type = type
+        context.commit()
+    }
+
+    func addSet(to entry: WorkoutEntry, type: SetType = .normal) {
         var sets = entry.sortedSets
-        let working = entry.workingSets
+        let straight = entry.targetSets
+        let step = context.exercise(entry.exerciseKey)?.increment ?? 5
+        /// A share of a weight, on the exercise's own increment.
+        func share(_ part: Double, of weight: Double) -> Double {
+            step > 0 ? (weight * part / step).rounded() * step : weight
+        }
         let set: SetEntry
-        if warmup {
-            let base = working.first?.weight ?? 0
-            let step = context.exercise(entry.exerciseKey)?.increment ?? 5
-            // About half the working weight, on the exercise's own increment.
-            let half = step > 0 ? (base * 0.5 / step).rounded() * step : 0
-            set = SetEntry(order: 0, weight: entry.kind == .assisted ? base : half, amount: entry.kind == .timed ? 15 : 8, isWarmup: true)
-            sets.insert(set, at: sets.lastIndex(where: \.isWarmup).map { $0 + 1 } ?? 0)
-        } else {
-            set = SetEntry(order: 0, weight: working.last?.weight ?? 0, amount: working.last?.amount ?? 8)
+        switch type {
+        case .warmup:
+            let base = straight.first?.weight ?? 0
+            let half = share(0.5, of: base)
+            set = SetEntry(order: 0, weight: entry.kind == .assisted ? base : half, amount: entry.kind == .timed ? 15 : 8, type: .warmup)
+            sets.insert(set, at: sets.lastIndex { $0.type == .warmup }.map { $0 + 1 } ?? 0)
+        case .drop:
+            // About 20% off the set before it. On an assisted machine that means 20% more help.
+            let before = entry.workingSets.last
+            set = SetEntry(order: 0, weight: share(entry.kind == .assisted ? 1.2 : 0.8, of: before?.weight ?? 0),
+                           amount: before?.amount ?? 8, type: .drop)
             sets.append(set)
+        case .normal, .failure:
+            set = SetEntry(order: 0, weight: straight.last?.weight ?? 0, amount: straight.last?.amount ?? 8, type: type)
+            // Before any drop sets, which finish the exercise.
+            sets.insert(set, at: straight.last.flatMap { last in sets.firstIndex { $0 === last } }.map { $0 + 1 } ?? sets.endIndex)
         }
         context.insert(set)
         set.entry = entry
@@ -266,7 +283,7 @@ struct WorkoutFlow {
     }
 
     private func layout(_ workout: Workout) -> [(key: String, sets: Int)] {
-        workout.sortedEntries.map { ($0.exerciseKey, max(1, $0.workingSets.count)) }
+        workout.sortedEntries.map { ($0.exerciseKey, max(1, $0.targetSets.count)) }
     }
 
     func saveLayout(of workout: Workout, to template: WorkoutTemplate) {
@@ -286,7 +303,7 @@ struct WorkoutFlow {
         if updateTemplate, let template { saveLayout(of: workout, to: template) }
         let end = Date.now
         for entry in workout.entries {
-            entry.plannedSets = max(entry.plannedSets, entry.workingSets.count)
+            entry.plannedSets = max(entry.plannedSets, entry.targetSets.count)
             for set in entry.sets where !set.isDone { delete(set) }
         }
         for entry in workout.entries where entry.sets.isEmpty {
@@ -307,9 +324,11 @@ struct WorkoutFlow {
 }
 
 extension WorkoutEntry {
-    /// What the overload engine needs to know: finished working sets only.
+    /// What the overload engine needs to know: finished straight sets. A set marked "to failure" had nothing left.
     var session: OverloadEngine.Session {
-        .init(sets: workingSets.filter(\.isDone).map { .init(weight: $0.weight, amount: $0.amount, repsLeft: $0.repsLeft) },
+        .init(sets: targetSets.filter(\.isDone).map {
+                  .init(weight: $0.weight, amount: $0.amount, repsLeft: $0.type == .failure ? 0 : $0.repsLeft)
+              },
               plannedSets: plannedSets, bodyweight: workout?.bodyweight)
     }
 }

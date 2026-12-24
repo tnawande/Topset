@@ -76,12 +76,73 @@ import Testing
         let workout = flow.start(template, bodyweight: nil)
         let bench = workout.sortedEntries[0]
         flow.edit(bench.workingSets[0], weight: 135, amount: 10, repsLeft: nil)
-        flow.addSet(to: bench, warmup: true)
-        #expect(bench.sortedSets[0].isWarmup)
+        flow.addSet(to: bench, type: .warmup)
+        #expect(bench.sortedSets[0].type == .warmup)
         #expect(bench.sortedSets[0].weight == 70)
         bench.sortedSets.forEach(flow.log)
         flow.finish(workout, updateTemplate: false)
         #expect(flow.history("Bench")[0].session.sets.count == 3)
+    }
+
+    @Test func dropSetsNeverReachTheEngineButCountAsVolume() {
+        let bench = flow.start(template, bodyweight: nil).sortedEntries[0]
+        for set in bench.targetSets { flow.edit(set, weight: 135, amount: 12, repsLeft: nil) }
+        flow.addSet(to: bench, type: .drop)
+        let drop = bench.sortedSets[3]
+        #expect(drop.type == .drop && drop.weight == 110)
+        flow.edit(drop, weight: 95, amount: 6, repsLeft: nil)
+        bench.sortedSets.forEach(flow.log)
+        flow.finish(bench.workout!, updateTemplate: false)
+
+        let past = flow.history("Bench")[0]
+        #expect(past.session.sets.count == 3 && past.session.plannedSets == 3)
+        #expect(past.workingSets.count == 4)
+        // The light, short drop set must not block the increase the straight sets earned.
+        let next = flow.start(template, bodyweight: nil).sortedEntries[0]
+        #expect(next.targetWeight == 140)
+        #expect(next.targetSets.count == 3)
+    }
+
+    @Test func aHeavierDropSetCannotRaiseTheTarget() {
+        let bench = flow.start(template, bodyweight: nil).sortedEntries[0]
+        for set in bench.targetSets { flow.edit(set, weight: 100, amount: 9, repsLeft: nil) }
+        flow.addSet(to: bench, type: .drop)
+        flow.edit(bench.sortedSets[3], weight: 200, amount: 12, repsLeft: nil)
+        bench.sortedSets.forEach(flow.log)
+        flow.finish(bench.workout!, updateTemplate: false)
+        #expect(flow.start(template, bodyweight: nil).sortedEntries[0].targetWeight == 100)
+    }
+
+    @Test func failureSetsCountAndMeanNothingLeft() {
+        let bench = flow.start(template, bodyweight: nil).sortedEntries[0]
+        for set in bench.targetSets {
+            flow.edit(set, weight: 135, amount: 12, repsLeft: 3)
+            flow.setType(set, .failure)
+            flow.log(set)
+        }
+        flow.finish(bench.workout!, updateTemplate: false)
+        let next = flow.start(template, bodyweight: nil).sortedEntries[0]
+        #expect(next.targetAction == "repeatWeight" && next.targetWeight == 135)
+    }
+
+    @Test func newStraightSetsGoBeforeDropSets() {
+        let bench = flow.start(template, bodyweight: nil).sortedEntries[0]
+        flow.addSet(to: bench, type: .drop)
+        flow.addSet(to: bench)
+        flow.addSet(to: bench, type: .warmup)
+        #expect(bench.sortedSets.map(\.type) == [.warmup, .normal, .normal, .normal, .normal, .drop])
+        #expect(flow.differsFromTemplate(bench.workout!))
+    }
+
+    @Test func dropSetsDoNotChangeTheTemplate() {
+        let workout = flow.start(template, bodyweight: nil)
+        flow.addSet(to: workout.sortedEntries[0], type: .drop)
+        #expect(!flow.differsFromTemplate(workout))
+    }
+
+    @Test func setTypesDecideWhatCounts() {
+        #expect(SetType.allCases.filter(\.countsTowardTarget) == [.normal, .failure])
+        #expect(SetType.allCases.filter(\.countsTowardVolume) == [.normal, .drop, .failure])
     }
 
     @Test func newWeightCarriesToLaterSetsOnly() {

@@ -31,7 +31,7 @@ struct ExerciseDetailView: View {
                 }
                 settings(exercise)
                 if !exercise.notes.isEmpty {
-                    Text(exercise.notes).foregroundStyle(Color.ink)
+                    PinnedNote(text: exercise.notes)
                 }
                 if !exercise.instructions.isEmpty {
                     VStack(alignment: .leading, spacing: 14) {

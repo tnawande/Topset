@@ -17,6 +17,8 @@ struct SetEditor: View {
     @State private var skipSave = false
 
     private var kind: ExerciseKind { entry.kind }
+    /// Effort only matters for straight sets, and "to failure" already answers it.
+    private var asksEffort: Bool { self.set.type == .normal }
     private var needsWeight: Bool { entry.needsWeight(weight) }
 
     var body: some View {
@@ -24,7 +26,7 @@ struct SetEditor: View {
             stepper(kind.weightLabel, $weight, step: step > 0 ? step : 5, decimals: true,
                     focus: entry.needsWeight(set.weight))
             stepper(kind.amountLabel, $amount, step: Double(kind.amountStep), decimals: false)
-            if !set.isWarmup { effort }
+            if asksEffort { effort }
             HStack(spacing: 10) {
                 Button("Delete", systemImage: "trash", role: .destructive) {
                     skipSave = true
@@ -48,7 +50,7 @@ struct SetEditor: View {
         .padding(.top, 14)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color.surface)
-        .presentationDetents([.height(set.isWarmup ? 330 : 420)])
+        .presentationDetents([.height(asksEffort ? 420 : 330)])
         .presentationDragIndicator(.visible)
         .sensoryFeedback(.selection, trigger: weight)
         .sensoryFeedback(.selection, trigger: amount)

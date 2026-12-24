@@ -97,7 +97,7 @@ struct ExerciseEditor: View {
                     muscleRow("Also works", $secondary, blocked: primary)
                 } footer: { Text("Main muscles count as one set, the others as half a set.") }
 
-                Section { TextField("Notes, e.g. seat height 4", text: $notes, axis: .vertical) }
+                Section { TextField("Pinned note: seat height, grip, cues", text: $notes, axis: .vertical) }
 
                 if exercise?.isCustom == true {
                     Section { Button("Delete exercise", role: .destructive) { confirmDelete = true } }
