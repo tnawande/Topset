@@ -1,8 +1,40 @@
+import SwiftData
 import SwiftUI
 
 @main
 struct TopsetApp: App {
+    private let launch = Launch()
+
     var body: some Scene {
-        WindowGroup { Text("Topset") }
+        WindowGroup {
+            if let container = launch.container {
+                RootView()
+                    .modelContainer(container)
+                    .environment(launch.library)
+            } else {
+                // The database is left untouched so it can still be recovered.
+                ContentUnavailableView("Topset can't open your data", systemImage: "externaldrive.badge.exclamationmark",
+                                       description: Text("Nothing was deleted. \(launch.error ?? "")"))
+            }
+        }
+    }
+}
+
+@MainActor
+private final class Launch {
+    let library = ExerciseLibrary()
+    private(set) var container: ModelContainer?
+    private(set) var error: String?
+
+    init() {
+        let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        do {
+            let container = try Persistence.container(inMemory: testing)
+            if !testing { try Catalogue.seed(container.mainContext) }
+            library.reload(container.mainContext)
+            self.container = container
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 }
