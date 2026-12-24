@@ -2,20 +2,48 @@ import SwiftData
 import SwiftUI
 
 struct RootView: View {
+    @Environment(\.modelContext) private var context
+    @Query(filter: #Predicate<Workout> { $0.endedAt == nil }, sort: \Workout.startedAt, order: .reverse)
+    private var active: [Workout]
     @State private var saves = SaveMonitor.shared
+    @State private var showingWorkout = false
+    @State private var ending: LiveWorkoutView.Ending?
 
     var body: some View {
         TabView {
+            Tab("Today", systemImage: "figure.strengthtraining.traditional") {
+                NavigationStack { TodayView { showingWorkout = true } }
+            }
             Tab("Exercises", systemImage: "list.bullet") {
                 NavigationStack { ExerciseListView() }
             }
         }
         .tint(Color.plateText)
         .preferredColorScheme(.dark)
+        // An unfinished workout opens straight back up after the app was closed.
+        .onAppear { showingWorkout = !active.isEmpty }
+        .fullScreenCover(isPresented: $showingWorkout, onDismiss: finishEnding) {
+            if let workout = active.first {
+                LiveWorkoutView(workout: workout) { ending = $0; showingWorkout = false }
+                    .preferredColorScheme(.dark)
+            }
+        }
         .alert("Couldn't save", isPresented: Binding(get: { saves.failure != nil }, set: { if !$0 { saves.failure = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
             Text("Your last change may not be stored. Check that your iPhone has free space. \(saves.failure ?? "")")
+        }
+    }
+
+    /// Runs once the screen is gone, so nothing on it reads sets that are being deleted.
+    private func finishEnding() {
+        guard let ending, let workout = active.first else { return }
+        self.ending = nil
+        let flow = WorkoutFlow(context: context)
+        switch ending {
+        case .finish(let updateTemplate): flow.finish(workout, updateTemplate: updateTemplate)
+        case .discard: flow.discard(workout)
+        case .minimise: break
         }
     }
 }

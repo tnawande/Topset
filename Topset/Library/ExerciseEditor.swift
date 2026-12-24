@@ -37,7 +37,7 @@ struct ExerciseEditor: View {
                     Section {
                         TextField("Name, e.g. Hammer Strength Row", text: $name)
                         Picker("Equipment", selection: $equipment) {
-                            ForEach(library.equipment, id: \.self) { Text($0.capitalized).tag($0) }
+                            ForEach(library.equipment, id: \.self) { Text($0.equipmentLabel).tag($0) }
                         }
                     }
                 }
@@ -62,9 +62,8 @@ struct ExerciseEditor: View {
                     HStack {
                         Text(kind == .assisted ? "Assistance step" : "Increment")
                         Spacer()
-                        TextField("0", value: $increment, format: .number.precision(.fractionLength(0...2)))
-                            .keyboardType(.decimalPad).multilineTextAlignment(.trailing)
-                            .font(.numeral(22)).frame(width: 90)
+                        NumberField(value: $increment, label: "Increment in pounds")
+                            .multilineTextAlignment(.trailing).font(.numeral(22)).frame(width: 90)
                         Text("lb").foregroundStyle(Color.dim)
                     }
                     HStack(spacing: 8) {

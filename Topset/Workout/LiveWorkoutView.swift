@@ -1,0 +1,232 @@
+import SwiftData
+import SwiftUI
+
+struct LiveWorkoutView: View {
+    enum Ending: Equatable { case minimise, discard, finish(updateTemplate: Bool) }
+    private enum Sheet: Identifiable {
+        case editSet(SetEntry), addExercise, swap(WorkoutEntry), reorder, finish, settings(Exercise, WorkoutEntry), howTo(String)
+        var id: String {
+            switch self {
+            case .editSet(let set): "set-\(set.uuid)"
+            case .addExercise: "add"
+            case .swap(let entry): "swap-\(entry.uuid)"
+            case .reorder: "reorder"
+            case .finish: "finish"
+            case .settings(let exercise, _): "settings-\(exercise.key)"
+            case .howTo(let key): "how-\(key)"
+            }
+        }
+    }
+
+    let workout: Workout
+    let close: (Ending) -> Void
+    @Environment(\.modelContext) private var context
+    @State private var focus: UUID?
+    @State private var sheet: Sheet?
+    @State private var removing: WorkoutEntry?
+    @State private var logged = 0
+    @State private var changed = 0
+
+    private var flow: WorkoutFlow { WorkoutFlow(context: context) }
+    private var entries: [WorkoutEntry] { workout.sortedEntries }
+    private var current: WorkoutEntry? { entries.first { $0.uuid == focus } ?? resumePoint }
+
+    /// Where you left off: the unfinished exercise you logged last, or the first unfinished one.
+    private var resumePoint: WorkoutEntry? {
+        let open = entries.filter { !$0.isComplete }
+        func lastLog(_ entry: WorkoutEntry) -> Date { entry.sets.compactMap(\.completedAt).max() ?? .distantPast }
+        let latest = open.max { lastLog($0) < lastLog($1) }
+        return latest.flatMap { lastLog($0) > .distantPast ? $0 : nil } ?? open.first ?? entries.last
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(spacing: 10) {
+                        ForEach(entries, id: \.uuid) { entry in
+                            EntryCard(entry: entry, isOpen: entry === current, actions: actions(for: entry))
+                                .id(entry.uuid)
+                        }
+                        if entries.isEmpty {
+                            Text("Add your first exercise.").foregroundStyle(Color.dim).padding(.vertical, 60)
+                        }
+                        Button("Add exercise", systemImage: "plus") { sheet = .addExercise }
+                            .buttonStyle(QuietButtonStyle())
+                            .padding(.top, 6)
+                    }
+                    .padding(12)
+                }
+                .onChange(of: focus) {
+                    guard let focus else { return }
+                    withAnimation(.snappy) { proxy.scrollTo(focus, anchor: .top) }
+                }
+            }
+            .background(Color.ground)
+            .safeAreaInset(edge: .bottom) { logBar }
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Hide workout", systemImage: "chevron.down") { close(.minimise) }
+                }
+                ToolbarItem(placement: .principal) {
+                    VStack(spacing: 0) {
+                        Text(workout.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.ink)
+                        Text(workout.startedAt, style: .timer).font(.label).monospacedDigit().foregroundStyle(Color.dim)
+                    }
+                }
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button("Reorder exercises", systemImage: "arrow.up.arrow.down") { sheet = .reorder }
+                        .disabled(entries.count < 2)
+                    Button("Finish") { sheet = .finish }.fontWeight(.semibold)
+                }
+            }
+        }
+        .sheet(item: $sheet, content: sheetContent)
+        .confirmationDialog("Remove \(removing?.exerciseName ?? "")?",
+                            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
+            Button("Remove exercise and its sets", role: .destructive) {
+                if let removing { remove(removing) }
+                removing = nil
+            }
+        }
+        .sensoryFeedback(.impact(weight: .heavy), trigger: logged)
+        .sensoryFeedback(.selection, trigger: changed)
+        .sensoryFeedback(.selection, trigger: focus)
+    }
+
+    // MARK: Log bar
+
+    @ViewBuilder private var logBar: some View {
+        VStack(spacing: 0) {
+            if let entry = current, let set = entry.nextSet {
+                let missingWeight = entry.needsWeight(set.weight)
+                Button {
+                    missingWeight ? (sheet = .editSet(set)) : log(set, in: entry)
+                } label: {
+                    VStack(spacing: 1) {
+                        Text(missingWeight ? (entry.kind == .assisted ? "Enter assistance" : "Enter weight") : "Log \(Self.describe(set, entry.kind))").font(.numeral(26))
+                        Text(position(of: set, in: entry)).font(.label).opacity(0.75)
+                    }
+                    .lineLimit(1)
+                    .padding(.vertical, 8)
+                }
+                .buttonStyle(PlateButtonStyle())
+            } else if let next = entries.first(where: { !$0.isComplete }) {
+                Button("Next: \(next.exerciseName)") { focus = next.uuid }.buttonStyle(PlateButtonStyle()).lineLimit(1)
+            } else if !entries.isEmpty {
+                Button("Finish workout") { sheet = .finish }.buttonStyle(PlateButtonStyle())
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Color.ground.opacity(0.96))
+    }
+
+    static func describe(_ set: SetEntry, _ kind: ExerciseKind) -> String {
+        Format.set(weight: set.weight, amount: set.amount, kind: kind)
+    }
+
+    private func position(of set: SetEntry, in entry: WorkoutEntry) -> String {
+        if set.isWarmup { return "Warm-up · \(entry.exerciseName)" }
+        let working = entry.workingSets
+        return "Set \((working.firstIndex { $0 === set } ?? 0) + 1) of \(working.count) · \(entry.exerciseName)"
+    }
+
+    // MARK: Actions
+
+    private func log(_ set: SetEntry, in entry: WorkoutEntry) {
+        focus = entry.uuid
+        withAnimation(.snappy) { flow.log(set) }
+        logged += 1
+        // Exercise done: move on to the next unfinished one, searching downwards first.
+        if entry.isComplete {
+            let list = entries
+            let index = list.firstIndex { $0 === entry } ?? 0
+            let next = list[(index + 1)...].first { !$0.isComplete } ?? list.first { !$0.isComplete }
+            if let next { withAnimation(.snappy) { focus = next.uuid } }
+        }
+    }
+
+    private func remove(_ entry: WorkoutEntry) {
+        if focus == entry.uuid { focus = nil }
+        withAnimation(.snappy) { flow.remove(entry) }
+        changed += 1
+    }
+
+    private func actions(for entry: WorkoutEntry) -> EntryCard.Actions {
+        .init(
+            open: { withAnimation(.snappy) { focus = entry.uuid } },
+            toggle: { set in
+                if set.isDone {
+                    flow.unlog(set); changed += 1
+                } else if entry.needsWeight(set.weight) {
+                    sheet = .editSet(set)
+                } else {
+                    log(set, in: entry)
+                }
+            },
+            edit: { sheet = .editSet($0) },
+            effort: { flow.setRepsLeft($0, $1); changed += 1 },
+            deleteSet: { set in withAnimation(.snappy) { flow.remove(set) }; changed += 1 },
+            addSet: { warmup in withAnimation(.snappy) { flow.addSet(to: entry, warmup: warmup) }; changed += 1 },
+            swap: { sheet = .swap(entry) },
+            settings: { if let exercise = context.exercise(entry.exerciseKey) { sheet = .settings(exercise, entry) } },
+            howTo: { sheet = .howTo(entry.exerciseKey) },
+            remove: { entry.sets.contains(where: \.isDone) ? (removing = entry) : remove(entry) },
+            deload: { flow.deload(entry); changed += 1 },
+            newRange: { flow.takeNewRange(entry); changed += 1 })
+    }
+
+    @ViewBuilder private func sheetContent(_ sheet: Sheet) -> some View {
+        switch sheet {
+        case .editSet(let set):
+            if let entry = set.entry {
+                SetEditor(set: set, entry: entry, step: context.exercise(entry.exerciseKey)?.increment ?? 5) { log(set, in: entry) }
+            }
+        case .addExercise:
+            ExercisePicker { key in
+                guard let exercise = context.exercise(key) else { return }
+                focus = flow.add(exercise, to: workout).uuid
+            }
+        case .swap(let entry):
+            ExercisePicker(title: "Swap exercise", muscle: context.exercise(entry.exerciseKey)?.primary.first) { key in
+                guard let exercise = context.exercise(key), key != entry.exerciseKey else { return }
+                focus = flow.swap(entry, for: exercise).uuid
+            }
+        case .reorder: ReorderSheet(workout: workout)
+        case .finish: FinishSheet(workout: workout, close: close)
+        case .settings(let exercise, let entry): ExerciseEditor(exercise: exercise) { _ in flow.replan(entry) }
+        case .howTo(let key): NavigationStack { ExerciseDetailView(key: key) }
+        }
+    }
+}
+
+private struct ReorderSheet: View {
+    let workout: Workout
+    @Environment(\.modelContext) private var context
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            List {
+                ForEach(workout.sortedEntries, id: \.uuid) { entry in
+                    HStack {
+                        Text(entry.exerciseName).foregroundStyle(Color.ink)
+                        Spacer()
+                        PlateProgress(entry: entry)
+                    }
+                    .frame(minHeight: 48)
+                    .listRowBackground(Color.surface)
+                }
+                .onMove { WorkoutFlow(context: context).move(workout, from: $0, to: $1) }
+            }
+            .environment(\.editMode, .constant(.active))
+            .scrollContentBackground(.hidden)
+            .background(Color.ground)
+            .navigationTitle("Drag to reorder")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}

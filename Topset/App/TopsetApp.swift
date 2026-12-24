@@ -28,9 +28,20 @@ private final class Launch {
 
     init() {
         let testing = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        #if DEBUG
+        let demo = DemoData.isRequested
+        #else
+        let demo = false
+        #endif
         do {
-            let container = try Persistence.container(inMemory: testing)
-            if !testing { try Catalogue.seed(container.mainContext) }
+            let container = try Persistence.container(inMemory: testing || demo)
+            if !testing {
+                try Catalogue.seed(container.mainContext)
+                try StarterTemplates.seed(container.mainContext)
+            }
+            #if DEBUG
+            if demo { DemoData.fill(container.mainContext) }
+            #endif
             library.reload(container.mainContext)
             self.container = container
         } catch {
