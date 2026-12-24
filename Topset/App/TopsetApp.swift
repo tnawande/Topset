@@ -34,7 +34,7 @@ private final class Launch {
         let demo = false
         #endif
         do {
-            let container = try Persistence.container(inMemory: testing || demo)
+            let container = testing || demo ? try Persistence.container(inMemory: true) : try Persistence.open()
             if !testing {
                 try Catalogue.seed(container.mainContext)
                 try StarterTemplates.seed(container.mainContext)

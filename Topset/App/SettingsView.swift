@@ -20,6 +20,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Used to estimate your 1RM on pull-ups, dips and assisted machines. Leave it at 0 to skip that.")
                 }
+                BackupSection()
             }
             .scrollContentBackground(.hidden)
             .background(Color.ground)
@@ -33,6 +34,6 @@ struct SettingsView: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.large])
     }
 }

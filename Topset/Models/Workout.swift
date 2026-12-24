@@ -50,6 +50,16 @@ final class WorkoutEntry {
     var workout: Workout?
     @Relationship(deleteRule: .cascade, inverse: \SetEntry.entry) var sets: [SetEntry] = []
 
+    init(restoring r: Backup.EntryRecord) {
+        uuid = r.uuid; order = r.order
+        exerciseKey = r.exerciseKey; exerciseName = r.exerciseName; kindRaw = r.kindRaw
+        notes = r.notes; plannedSets = r.plannedSets; finishedAt = r.finishedAt
+        targetAction = r.targetAction; targetReason = r.targetReason
+        targetWeight = r.targetWeight; targetAmounts = r.targetAmounts
+        plateauSessions = r.plateauSessions; deloadWeight = r.deloadWeight
+        plateauLow = r.plateauLow; plateauHigh = r.plateauHigh
+    }
+
     init(exercise: Exercise, order: Int) {
         exerciseKey = exercise.key
         exerciseName = exercise.name

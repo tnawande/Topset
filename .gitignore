@@ -45,3 +45,10 @@ topset-*.json
 topset-*.csv
 Exports/
 Backups/
+
+# Made-up databases that the migration tests open
+!TopsetTests/Fixtures/*.store
+
+# Exported backups hold real training data
+topset-backup*.json
+before-restore.json
