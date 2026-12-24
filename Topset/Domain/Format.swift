@@ -30,4 +30,10 @@ enum Format {
     static func amount(_ value: Int, kind: ExerciseKind) -> String {
         kind == .timed ? "\(value)s" : "\(value)"
     }
+
+    /// "135 × 8", "BW+25 × 6", or just "55s" for an unweighted hold.
+    static func set(weight: Double, amount: Int, kind: ExerciseKind) -> String {
+        let amount = Self.amount(amount, kind: kind)
+        return kind == .timed && weight == 0 ? amount : "\(shortWeight(weight, kind: kind)) × \(amount)"
+    }
 }

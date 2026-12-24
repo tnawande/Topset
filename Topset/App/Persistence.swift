@@ -3,7 +3,7 @@ import Observation
 import SwiftData
 
 enum Persistence {
-    static let schema = Schema([Exercise.self])
+    static let schema = Schema([Exercise.self, WorkoutTemplate.self, TemplateItem.self, Workout.self, WorkoutEntry.self, SetEntry.self])
 
     static func container(inMemory: Bool = false, url: URL? = nil) throws -> ModelContainer {
         let configuration = if let url {

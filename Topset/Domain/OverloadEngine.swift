@@ -102,6 +102,8 @@ enum OverloadEngine {
             let unit = settings.kind == .timed ? "seconds" : "reps"
             let reason = settings.kind == .bodyweight || settings.kind == .timed
                 ? "First time here. Aim for \(settings.low) \(unit) with good form."
+                : settings.kind == .assisted
+                ? "First time here. Set the assistance so you can do \(settings.low) reps with about 2 left."
                 : "First time here. Pick a weight you can do for \(settings.low) \(unit) with about 2 left."
             return Target(action: .start, weight: settings.kind.allowsZeroWeight && settings.kind != .assisted ? 0 : nil,
                           amounts: Array(repeating: settings.low, count: count), reason: reason)
@@ -242,9 +244,10 @@ enum OverloadEngine {
         }
 
         let unit = kind == .timed ? "\(step) more seconds" : "one more rep"
-        let lastText = "Last time: \(atWeight.map { Format.amount($0, kind: kind) }.joined(separator: ", ")) at \(Format.weight(weight, kind: kind))."
+        let lastText = "Last time: \(atWeight.map { Format.amount($0, kind: kind) }.joined(separator: ", "))"
+            + (kind == .timed && weight == 0 ? "." : " at \(Format.weight(weight, kind: kind)).")
         let goal = settings.increment > 0
-            ? "When all sets reach \(amountText(settings.high, kind)), the weight goes up."
+            ? "When all sets reach \(amountText(settings.high, kind)), \(kind == .assisted ? "the assistance comes down" : "the weight goes up")."
             : "There's no weight step, so keep building \(kind == .timed ? "time" : "reps")."
         let ask: String
         if last.sets.count < last.plannedSets {

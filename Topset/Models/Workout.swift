@@ -1,0 +1,91 @@
+import Foundation
+import SwiftData
+
+/// A workout. `endedAt == nil` means it is in progress; it is on disk from the first second.
+@Model
+final class Workout {
+    var uuid: UUID = UUID()
+    var name: String = ""
+    var templateID: UUID?
+    var startedAt: Date = Date.now
+    var endedAt: Date?
+    var isRest: Bool = false
+    var notes: String = ""
+    /// Bodyweight that day, for bodyweight and assisted lifts.
+    var bodyweight: Double?
+    @Relationship(deleteRule: .cascade, inverse: \WorkoutEntry.workout) var entries: [WorkoutEntry] = []
+
+    init(name: String, templateID: UUID? = nil) {
+        self.name = name
+        self.templateID = templateID
+    }
+
+    var sortedEntries: [WorkoutEntry] { entries.sorted { $0.order < $1.order } }
+}
+
+/// One exercise inside a workout. Copies the name and kind, so history survives later edits.
+@Model
+final class WorkoutEntry {
+    var uuid: UUID = UUID()
+    var order: Int = 0
+    var exerciseKey: String = ""
+    var exerciseName: String = ""
+    var kindRaw: String = ExerciseKind.weighted.rawValue
+    var notes: String = ""
+    /// Working sets on the card when the workout ended, done or not.
+    var plannedSets: Int = 0
+    /// Copy of the workout's end, so history can be fetched per exercise.
+    var finishedAt: Date?
+
+    // The target as it stood when the exercise was added.
+    var targetAction: String = ""
+    var targetWeight: Double?
+    var targetAmounts: [Int] = []
+    var targetReason: String = ""
+    var plateauSessions: Int = 0
+    var deloadWeight: Double?
+    var plateauLow: Int?
+    var plateauHigh: Int?
+
+    var workout: Workout?
+    @Relationship(deleteRule: .cascade, inverse: \SetEntry.entry) var sets: [SetEntry] = []
+
+    init(exercise: Exercise, order: Int) {
+        exerciseKey = exercise.key
+        exerciseName = exercise.name
+        kindRaw = exercise.kindRaw
+        self.order = order
+    }
+
+    var kind: ExerciseKind { ExerciseKind(rawValue: kindRaw) ?? .weighted }
+    var sortedSets: [SetEntry] { sets.sorted { $0.order < $1.order } }
+    var workingSets: [SetEntry] { sortedSets.filter { !$0.isWarmup } }
+    var nextSet: SetEntry? { sortedSets.first { !$0.isDone } }
+    /// Zero is a real answer for bodyweight work, but not for a bar, or a first go on an assisted machine.
+    func needsWeight(_ weight: Double) -> Bool {
+        weight == 0 && (!kind.allowsZeroWeight || (kind == .assisted && targetWeight == nil))
+    }
+    var isComplete: Bool { !sets.isEmpty && sets.allSatisfy(\.isDone) }
+}
+
+@Model
+final class SetEntry {
+    var uuid: UUID = UUID()
+    var order: Int = 0
+    var isWarmup: Bool = false
+    var weight: Double = 0
+    /// Reps, or seconds for timed exercises.
+    var amount: Int = 0
+    /// Reps left in the tank. Nil when not logged.
+    var repsLeft: Int?
+    var isDone: Bool = false
+    var completedAt: Date?
+    var entry: WorkoutEntry?
+
+    init(order: Int, weight: Double, amount: Int, isWarmup: Bool = false) {
+        self.order = order
+        self.weight = weight
+        self.amount = amount
+        self.isWarmup = isWarmup
+    }
+}

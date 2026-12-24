@@ -1,0 +1,315 @@
+import Foundation
+import SwiftData
+
+/// Every change to a live workout goes through here and is written to disk before returning.
+@MainActor
+struct WorkoutFlow {
+    let context: ModelContext
+
+    // MARK: Start
+
+    func active() -> Workout? {
+        var descriptor = FetchDescriptor<Workout>(predicate: #Predicate { $0.endedAt == nil },
+                                                  sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
+        descriptor.fetchLimit = 1
+        return try? context.fetch(descriptor).first
+    }
+
+    /// Returns the workout already in progress if there is one: two can never run at once.
+    @discardableResult
+    func start(_ template: WorkoutTemplate?, bodyweight: Double?) -> Workout {
+        if let running = active() { return running }
+        let workout = Workout(name: template?.name ?? "Workout", templateID: template?.uuid)
+        workout.bodyweight = bodyweight
+        context.insert(workout)
+        for item in template?.sortedItems ?? [] {
+            guard let exercise = context.exercise(item.exerciseKey), !exercise.isHidden else { continue }
+            append(exercise, sets: item.sets, to: workout)
+        }
+        context.commit()
+        return workout
+    }
+
+    func logRestDay(_ template: WorkoutTemplate) {
+        let day = Workout(name: template.name, templateID: template.uuid)
+        day.isRest = true
+        day.endedAt = .now
+        template.lastUsed = .now
+        context.insert(day)
+        context.commit()
+    }
+
+    // MARK: Exercises
+
+    @discardableResult
+    func add(_ exercise: Exercise, to workout: Workout, sets: Int = 3) -> WorkoutEntry {
+        let entry = append(exercise, sets: sets, to: workout)
+        context.commit()
+        return entry
+    }
+
+    @discardableResult
+    private func append(_ exercise: Exercise, sets: Int, to workout: Workout) -> WorkoutEntry {
+        let entry = WorkoutEntry(exercise: exercise, order: (workout.entries.map(\.order).max() ?? -1) + 1)
+        context.insert(entry)
+        entry.workout = workout
+        plan(entry, for: exercise, sets: sets)
+        return entry
+    }
+
+    /// Puts another exercise in the same place. Sets already logged stay, as their own entry.
+    @discardableResult
+    func swap(_ entry: WorkoutEntry, for exercise: Exercise) -> WorkoutEntry {
+        guard let workout = entry.workout else { return entry }
+        let doneCount = entry.workingSets.filter(\.isDone).count
+        let remaining = max(1, entry.workingSets.count - doneCount)
+        let replacement = append(exercise, sets: remaining, to: workout)
+        var entries = workout.sortedEntries.filter { $0 !== replacement }
+        let index = entries.firstIndex { $0 === entry } ?? entries.endIndex
+        if entry.sets.contains(where: \.isDone) {
+            // Remember the plan, so one good set out of three never earns a weight increase.
+            entry.plannedSets = entry.workingSets.count
+            for set in entry.sets where !set.isDone { delete(set) }
+            entries.insert(replacement, at: min(index + 1, entries.endIndex))
+        } else {
+            entries.insert(replacement, at: index)
+            entries.removeAll { $0 === entry }
+            workout.entries.removeAll { $0 === entry }
+            context.delete(entry)
+        }
+        renumber(entries)
+        context.commit()
+        return replacement
+    }
+
+    func remove(_ entry: WorkoutEntry) {
+        let workout = entry.workout
+        workout?.entries.removeAll { $0 === entry }
+        context.delete(entry)
+        renumber(workout?.sortedEntries ?? [])
+        context.commit()
+    }
+
+    func move(_ workout: Workout, from: IndexSet, to: Int) {
+        var entries = workout.sortedEntries
+        let moving = from.map { entries[$0] }
+        let destination = to - from.count { $0 < to }
+        for index in from.reversed() { entries.remove(at: index) }
+        entries.insert(contentsOf: moving, at: destination)
+        renumber(entries)
+        context.commit()
+    }
+
+    private func renumber(_ entries: [WorkoutEntry]) {
+        for (index, entry) in entries.enumerated() where entry.order != index { entry.order = index }
+    }
+
+    // MARK: Targets
+
+    /// Finished sessions of this exercise, newest first.
+    func history(_ key: String, limit: Int = 20) -> [WorkoutEntry] {
+        var descriptor = FetchDescriptor<WorkoutEntry>(
+            predicate: #Predicate { $0.exerciseKey == key && $0.finishedAt != nil },
+            sortBy: [SortDescriptor(\.finishedAt, order: .reverse)])
+        descriptor.fetchLimit = limit
+        return ((try? context.fetch(descriptor)) ?? []).filter { $0.workingSets.contains(where: \.isDone) }
+    }
+
+    func target(for exercise: Exercise, sets: Int, bodyweight: Double?) -> OverloadEngine.Target {
+        // If you change how an exercise is logged, old numbers mean something else.
+        let sessions = history(exercise.key).filter { $0.kindRaw == exercise.kindRaw }.map(\.session)
+        return OverloadEngine.nextTarget(
+            history: sessions,
+            settings: .init(kind: exercise.kind, low: exercise.low, high: exercise.high, increment: exercise.increment),
+            setCount: sets, bodyweight: bodyweight)
+    }
+
+    private func plan(_ entry: WorkoutEntry, for exercise: Exercise, sets: Int) {
+        let target = target(for: exercise, sets: sets, bodyweight: entry.workout?.bodyweight)
+        entry.kindRaw = exercise.kindRaw
+        entry.targetAction = target.action.rawValue
+        entry.targetWeight = target.weight
+        entry.targetAmounts = target.amounts
+        entry.targetReason = target.reason
+        entry.plateauSessions = target.plateau?.flatSessions ?? 0
+        entry.deloadWeight = target.plateau?.deloadWeight
+        entry.plateauLow = target.plateau?.newLow
+        entry.plateauHigh = target.plateau?.newHigh
+        for (index, amount) in target.amounts.enumerated() {
+            let set = SetEntry(order: index, weight: target.weight ?? 0, amount: amount)
+            context.insert(set)
+            set.entry = entry
+        }
+    }
+
+    /// Recalculates an exercise after its settings change. Logged sets and warm-ups are kept.
+    func replan(_ entry: WorkoutEntry) {
+        guard let exercise = context.exercise(entry.exerciseKey) else { return }
+        guard !entry.sets.contains(where: \.isDone) else { return }
+        let warmups = entry.sortedSets.filter(\.isWarmup)
+        let count = max(1, entry.workingSets.count)
+        for set in entry.workingSets { delete(set) }
+        plan(entry, for: exercise, sets: count)
+        renumber(sets: warmups + entry.workingSets)
+        context.commit()
+    }
+
+    /// Takes the suggested lighter weight for today's remaining sets.
+    func deload(_ entry: WorkoutEntry) {
+        guard let weight = entry.deloadWeight else { return }
+        let stuck = entry.targetWeight ?? weight
+        for set in entry.workingSets where !set.isDone { set.weight = weight }
+        entry.targetWeight = weight
+        entry.targetReason = "Deload: about 10% lighter to recover, then build back up past "
+            + "\(Format.weight(stuck, kind: entry.kind))."
+        entry.plateauSessions = 0
+        context.commit()
+    }
+
+    /// Switches the exercise to the suggested rep range and recalculates.
+    func takeNewRange(_ entry: WorkoutEntry) {
+        guard let low = entry.plateauLow, let high = entry.plateauHigh,
+              let exercise = context.exercise(entry.exerciseKey) else { return }
+        exercise.low = low
+        exercise.high = high
+        entry.plateauSessions = 0
+        replan(entry)
+        entry.plateauSessions = 0
+        let isLighter = entry.targetAction == OverloadEngine.Action.reduce.rawValue
+        entry.targetReason = "New range: \(low)–\(high) reps. " + (isLighter
+            ? "\(Format.weight(entry.targetWeight ?? 0, kind: entry.kind)) should put you near \(low) reps, then build up."
+            : entry.targetReason)
+        context.commit()
+    }
+
+    // MARK: Sets
+
+    func log(_ set: SetEntry) {
+        set.isDone = true
+        set.completedAt = .now
+        context.commit()
+    }
+
+    func unlog(_ set: SetEntry) {
+        set.isDone = false
+        set.completedAt = nil
+        context.commit()
+    }
+
+    /// Changes a set. A new weight carries over to later sets that were still on the old one.
+    func edit(_ set: SetEntry, weight: Double, amount: Int, repsLeft: Int?) {
+        let old = set.weight
+        set.weight = max(0, weight)
+        set.amount = max(0, amount)
+        set.repsLeft = repsLeft
+        if set.weight != old, !set.isWarmup {
+            for later in set.entry?.workingSets ?? [] where later.order > set.order && !later.isDone && later.weight == old {
+                later.weight = set.weight
+            }
+        }
+        context.commit()
+    }
+
+    func setRepsLeft(_ set: SetEntry, _ value: Int?) {
+        set.repsLeft = value
+        context.commit()
+    }
+
+    func addSet(to entry: WorkoutEntry, warmup: Bool = false) {
+        var sets = entry.sortedSets
+        let working = entry.workingSets
+        let set: SetEntry
+        if warmup {
+            let base = working.first?.weight ?? 0
+            let step = context.exercise(entry.exerciseKey)?.increment ?? 5
+            // About half the working weight, on the exercise's own increment.
+            let half = step > 0 ? (base * 0.5 / step).rounded() * step : 0
+            set = SetEntry(order: 0, weight: entry.kind == .assisted ? base : half, amount: entry.kind == .timed ? 15 : 8, isWarmup: true)
+            sets.insert(set, at: sets.lastIndex(where: \.isWarmup).map { $0 + 1 } ?? 0)
+        } else {
+            set = SetEntry(order: 0, weight: working.last?.weight ?? 0, amount: working.last?.amount ?? 8)
+            sets.append(set)
+        }
+        context.insert(set)
+        set.entry = entry
+        renumber(sets: sets)
+        context.commit()
+    }
+
+    func remove(_ set: SetEntry) {
+        guard let entry = set.entry else { return }
+        delete(set)
+        renumber(sets: entry.sortedSets)
+        context.commit()
+    }
+
+    private func delete(_ set: SetEntry) {
+        set.entry?.sets.removeAll { $0 === set }
+        context.delete(set)
+    }
+
+    private func renumber(sets: [SetEntry]) {
+        for (index, set) in sets.enumerated() where set.order != index { set.order = index }
+    }
+
+    // MARK: Finish
+
+    func template(of workout: Workout) -> WorkoutTemplate? {
+        guard let id = workout.templateID else { return nil }
+        return try? context.fetch(FetchDescriptor<WorkoutTemplate>(predicate: #Predicate { $0.uuid == id })).first
+    }
+
+    /// True when exercises, their order or their number of working sets differ from the template.
+    func differsFromTemplate(_ workout: Workout) -> Bool {
+        guard let template = template(of: workout) else { return false }
+        return layout(workout).map { "\($0.key)|\($0.sets)" } != template.sortedItems.map { "\($0.exerciseKey)|\($0.sets)" }
+    }
+
+    private func layout(_ workout: Workout) -> [(key: String, sets: Int)] {
+        workout.sortedEntries.map { ($0.exerciseKey, max(1, $0.workingSets.count)) }
+    }
+
+    func saveLayout(of workout: Workout, to template: WorkoutTemplate) {
+        let old = template.items
+        template.items = []
+        old.forEach(context.delete)
+        for (index, row) in layout(workout).enumerated() {
+            let item = TemplateItem(exerciseKey: row.key, sets: row.sets, order: index)
+            context.insert(item)
+            item.template = template
+        }
+    }
+
+    /// Ends the workout. Sets that were never logged are dropped.
+    func finish(_ workout: Workout, updateTemplate: Bool) {
+        let template = template(of: workout)
+        if updateTemplate, let template { saveLayout(of: workout, to: template) }
+        let end = Date.now
+        for entry in workout.entries {
+            entry.plannedSets = max(entry.plannedSets, entry.workingSets.count)
+            for set in entry.sets where !set.isDone { delete(set) }
+        }
+        for entry in workout.entries where entry.sets.isEmpty {
+            workout.entries.removeAll { $0 === entry }
+            context.delete(entry)
+        }
+        renumber(workout.sortedEntries)
+        for entry in workout.entries { entry.finishedAt = end }
+        workout.endedAt = end
+        template?.lastUsed = end
+        context.commit()
+    }
+
+    func discard(_ workout: Workout) {
+        context.delete(workout)
+        context.commit()
+    }
+}
+
+extension WorkoutEntry {
+    /// What the overload engine needs to know: finished working sets only.
+    var session: OverloadEngine.Session {
+        .init(sets: workingSets.filter(\.isDone).map { .init(weight: $0.weight, amount: $0.amount, repsLeft: $0.repsLeft) },
+              plannedSets: plannedSets, bodyweight: workout?.bodyweight)
+    }
+}
