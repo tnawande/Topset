@@ -1,0 +1,47 @@
+# macOS
+.DS_Store
+
+# Xcode
+build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.xccheckout
+*.moved-aside
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+*.xcresult
+timeline.xctimeline
+playground.xcworkspace
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Signing: never commit
+Config/Local.xcconfig
+*.mobileprovision
+*.provisionprofile
+*.p12
+*.p8
+*.cer
+*.certSigningRequest
+
+# Secrets
+.env
+.env.*
+secrets.*
+
+# Personal workout data: exports, backups and databases
+*.store
+*.store-shm
+*.store-wal
+*.sqlite*
+*.xcappdata
+*.topset.json
+topset-*.json
+topset-*.csv
+Exports/
+Backups/

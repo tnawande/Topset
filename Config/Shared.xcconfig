@@ -1,0 +1,6 @@
+// Build settings shared by every configuration.
+// Your Apple team ID goes in Config/Local.xcconfig, which git ignores:
+//     DEVELOPMENT_TEAM = XXXXXXXXXX
+//     TOPSET_BUNDLE_ID = com.yourname.Topset
+TOPSET_BUNDLE_ID = com.tnawande.Topset
+#include? "Local.xcconfig"
