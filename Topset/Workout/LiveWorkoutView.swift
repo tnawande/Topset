@@ -28,6 +28,8 @@ struct LiveWorkoutView: View {
     @State private var logged = 0
     @State private var changed = 0
 
+    private let rest = RestTimer.shared
+
     private var flow: WorkoutFlow { WorkoutFlow(context: context) }
     private var entries: [WorkoutEntry] { workout.sortedEntries }
     private var current: WorkoutEntry? { entries.first { $0.uuid == focus } ?? resumePoint }
@@ -91,6 +93,10 @@ struct LiveWorkoutView: View {
                 removing = nil
             }
         }
+        .task { await RestNotifications.requestPermission() }
+        .onChange(of: nextUp) { _, next in
+            if let next { rest.updateNext(exercise: next.exercise, detail: next.detail) }
+        }
         .sensoryFeedback(.impact(weight: .heavy), trigger: logged)
         .sensoryFeedback(.selection, trigger: changed)
         .sensoryFeedback(.selection, trigger: focus)
@@ -98,8 +104,19 @@ struct LiveWorkoutView: View {
 
     // MARK: Log bar
 
-    @ViewBuilder private var logBar: some View {
+    private struct NextUp: Equatable { let exercise, detail: String }
+
+    /// The set you're resting for, as shown in the alert and on the Lock Screen.
+    private var nextUp: NextUp? {
+        guard let entry = current.flatMap({ $0.isComplete ? nil : $0 }) ?? entries.first(where: { !$0.isComplete }),
+              let set = entry.nextSet else { return nil }
+        let load = entry.needsWeight(set.weight) ? nil : Format.set(weight: set.weight, amount: set.amount, kind: entry.kind)
+        return NextUp(exercise: entry.exerciseName, detail: [place(of: set, in: entry), load].compactMap(\.self).joined(separator: ", "))
+    }
+
+    private var logBar: some View {
         VStack(spacing: 0) {
+            RestBar(timer: rest)
             if let entry = current, let set = entry.nextSet {
                 let missingWeight = entry.needsWeight(set.weight)
                 Button {
@@ -121,7 +138,7 @@ struct LiveWorkoutView: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 8)
-        .background(Color.ground.opacity(0.96))
+        .background(Color.ground)
     }
 
     static func describe(_ set: SetEntry, _ kind: ExerciseKind) -> String {
@@ -129,10 +146,14 @@ struct LiveWorkoutView: View {
     }
 
     private func position(of set: SetEntry, in entry: WorkoutEntry) -> String {
-        guard set.type.countsTowardTarget else { return "\(set.type.label) · \(entry.exerciseName)" }
+        "\(place(of: set, in: entry)) · \(entry.exerciseName)"
+    }
+
+    private func place(of set: SetEntry, in entry: WorkoutEntry) -> String {
+        guard set.type.countsTowardTarget else { return set.type.label }
         let straight = entry.targetSets
-        let place = "Set \((straight.firstIndex { $0 === set } ?? 0) + 1) of \(straight.count)"
-        return place + (set.type == .failure ? ", to failure" : "") + " · \(entry.exerciseName)"
+        let number = "Set \((straight.firstIndex { $0 === set } ?? 0) + 1) of \(straight.count)"
+        return number + (set.type == .failure ? ", to failure" : "")
     }
 
     // MARK: Actions
@@ -148,10 +169,18 @@ struct LiveWorkoutView: View {
             let next = list[(index + 1)...].first { !$0.isComplete } ?? list.first { !$0.isComplete }
             if let next { withAnimation(.snappy) { focus = next.uuid } }
         }
+        // Nothing left to rest for after the last set.
+        if let next = nextUp {
+            rest.start(after: set.uuid, seconds: context.exercise(entry.exerciseKey)?.restSeconds ?? 120,
+                       exercise: next.exercise, detail: next.detail)
+        } else {
+            rest.skip()
+        }
     }
 
     private func remove(_ entry: WorkoutEntry) {
         if focus == entry.uuid { focus = nil }
+        entry.sets.forEach { rest.cancel(startedBy: $0.uuid) }
         withAnimation(.snappy) { flow.remove(entry) }
         changed += 1
     }
@@ -161,7 +190,7 @@ struct LiveWorkoutView: View {
             open: { withAnimation(.snappy) { focus = entry.uuid } },
             toggle: { set in
                 if set.isDone {
-                    flow.unlog(set); changed += 1
+                    flow.unlog(set); rest.cancel(startedBy: set.uuid); changed += 1
                 } else if entry.needsWeight(set.weight) {
                     sheet = .editSet(set)
                 } else {
@@ -170,12 +199,17 @@ struct LiveWorkoutView: View {
             },
             edit: { sheet = .editSet($0) },
             effort: { flow.setRepsLeft($0, $1); changed += 1 },
-            deleteSet: { set in withAnimation(.snappy) { flow.remove(set) }; changed += 1 },
+            deleteSet: { set in rest.cancel(startedBy: set.uuid); withAnimation(.snappy) { flow.remove(set) }; changed += 1 },
             setType: { set, type in withAnimation(.snappy) { flow.setType(set, type) }; changed += 1 },
             addSet: { type in withAnimation(.snappy) { flow.addSet(to: entry, type: type) }; changed += 1 },
             note: { if let exercise = context.exercise(entry.exerciseKey) { sheet = .note(exercise) } },
             swap: { sheet = .swap(entry) },
             settings: { if let exercise = context.exercise(entry.exerciseKey) { sheet = .settings(exercise, entry) } },
+            rest: { seconds in
+                context.exercise(entry.exerciseKey)?.restSeconds = seconds
+                context.commit()
+                changed += 1
+            },
             howTo: { sheet = .howTo(entry.exerciseKey) },
             remove: { entry.sets.contains(where: \.isDone) ? (removing = entry) : remove(entry) },
             deload: { flow.deload(entry); changed += 1 },

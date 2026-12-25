@@ -1,9 +1,21 @@
 import SwiftData
 import SwiftUI
+import UserNotifications
 
 @main
 struct TopsetApp: App {
     private let launch = Launch()
+
+    init() {
+        UNUserNotificationCenter.current().delegate = ForegroundAlerts.shared
+        RestControls.handler = { command in
+            switch command {
+            case .adjust(let seconds): RestTimer.shared.adjust(by: seconds)
+            case .skip: RestTimer.shared.skip()
+            }
+            await RestTimer.shared.settle()
+        }
+    }
 
     var body: some Scene {
         WindowGroup {

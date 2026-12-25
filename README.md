@@ -2,9 +2,9 @@
 
 A native, fully offline iPhone gym tracker built with SwiftUI and SwiftData. Weights in lb. Work in progress.
 
-**Working now:** exercise library, custom exercises, editable workout days, live logging with crash recovery, set types, pinned notes, progressive overload targets that explain themselves, and JSON backup and restore.
+**Working now:** exercise library, custom exercises, editable workout days, live logging with crash recovery, set types, pinned notes, progressive overload targets that explain themselves, a rest timer, and JSON backup and restore.
 
-**Next:** rest timer, plate calculator, charts, PRs, history and CSV export.
+**Next:** plate calculator, charts, PRs, history and CSV export.
 
 ## Build
 
@@ -16,6 +16,10 @@ TOPSET_BUNDLE_ID = com.yourname.Topset
 ```
 
 Debug builds accept a `-demo` launch argument, which fills an in-memory database with made-up history.
+
+## Rest timer
+
+Logging a set starts the rest set for that exercise (change it from the exercise's ••• menu). The app saves the time the rest ends, not a running count, so it stays right if the app is closed. iOS holds the alert and draws the Lock Screen countdown, so both work when the app isn't running. No push server or paid developer account is needed.
 
 ## Changing the data model
 

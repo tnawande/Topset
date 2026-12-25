@@ -69,7 +69,7 @@ struct ExerciseDetailView: View {
                 fact(exercise.kind == .timed ? "\(exercise.low)–\(exercise.high)s" : "\(exercise.low)–\(exercise.high)",
                      exercise.kind == .timed ? "range" : "rep range")
                 fact(exercise.increment == 0 ? "None" : "\(Format.number(exercise.increment)) lb", "increment")
-                fact("\(exercise.restSeconds / 60):" + String(format: "%02d", exercise.restSeconds % 60), "rest")
+                fact(Format.clock(exercise.restSeconds), "rest")
                 fact(exercise.kind.label, "logged as")
             }
             .padding(.vertical, 14)

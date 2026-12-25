@@ -11,7 +11,9 @@ struct EntryCard: View {
         let deleteSet: (SetEntry) -> Void
         let setType: (SetEntry, SetType) -> Void
         let addSet: (SetType) -> Void
-        let note, swap, settings, howTo, remove, deload, newRange: () -> Void
+        let note, swap, settings: () -> Void
+        let rest: (Int) -> Void
+        let howTo, remove, deload, newRange: () -> Void
     }
 
     let entry: WorkoutEntry
@@ -80,6 +82,13 @@ struct EntryCard: View {
                 Button("Pinned note", systemImage: "pin", action: actions.note)
                 Button("Swap exercise", systemImage: "arrow.left.arrow.right", action: actions.swap)
                 Button("Rep range and increment", systemImage: "slider.horizontal.3", action: actions.settings)
+                if let exercise = exercises.first {
+                    Menu("Rest: \(Format.clock(exercise.restSeconds))", systemImage: "timer") {
+                        Picker("Rest", selection: Binding(get: { exercise.restSeconds }, set: { actions.rest($0) })) {
+                            ForEach(Self.restChoices(including: exercise.restSeconds), id: \.self) { Text(Format.clock($0)).tag($0) }
+                        }
+                    }
+                }
                 Button("How to do it", systemImage: "photo", action: actions.howTo)
                 Button("Remove", systemImage: "trash", role: .destructive, action: actions.remove)
             } label: {
@@ -95,6 +104,10 @@ struct EntryCard: View {
         if !done.isEmpty { return done.map { LiveWorkoutView.describe($0, entry.kind) }.joined(separator: ", ") }
         guard let weight = entry.targetWeight, let amount = entry.targetAmounts.first else { return "\(entry.targetSets.count) sets" }
         return "\(entry.targetSets.count) sets, \(Format.set(weight: weight, amount: amount, kind: entry.kind))"
+    }
+
+    static func restChoices(including current: Int) -> [Int] {
+        Set([30, 45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300] + [current]).sorted()
     }
 
     private var target: some View {

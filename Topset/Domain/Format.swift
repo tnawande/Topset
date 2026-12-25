@@ -27,6 +27,9 @@ enum Format {
         }
     }
 
+    /// 90 → "1:30"
+    static func clock(_ seconds: Int) -> String { "\(seconds / 60):" + String(format: "%02d", seconds % 60) }
+
     static func amount(_ value: Int, kind: ExerciseKind) -> String {
         kind == .timed ? "\(value)s" : "\(value)"
     }

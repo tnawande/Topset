@@ -5,6 +5,8 @@ struct RootView: View {
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Workout> { $0.endedAt == nil }, sort: \Workout.startedAt, order: .reverse)
     private var active: [Workout]
+    @Environment(\.scenePhase) private var phase
+    @State private var rest = RestTimer.shared
     @State private var saves = SaveMonitor.shared
     @State private var showingWorkout = false
     @State private var ending: LiveWorkoutView.Ending?
@@ -21,7 +23,16 @@ struct RootView: View {
         .tint(Color.plateText)
         .preferredColorScheme(.dark)
         // An unfinished workout opens straight back up after the app was closed.
-        .onAppear { showingWorkout = !active.isEmpty }
+        .onAppear {
+            showingWorkout = !active.isEmpty
+            if active.isEmpty { rest.skip() }
+        }
+        .onChange(of: phase, initial: true) {
+            guard phase == .active else { return }
+            rest.refresh()
+            RestNotifications.clearDelivered()
+        }
+        .sensoryFeedback(.success, trigger: rest.finishedCount)
         .fullScreenCover(isPresented: $showingWorkout, onDismiss: finishEnding) {
             if let workout = active.first {
                 LiveWorkoutView(workout: workout) { ending = $0; showingWorkout = false }
@@ -41,8 +52,12 @@ struct RootView: View {
         self.ending = nil
         let flow = WorkoutFlow(context: context)
         switch ending {
-        case .finish(let updateTemplate): flow.finish(workout, updateTemplate: updateTemplate)
-        case .discard: flow.discard(workout)
+        case .finish(let updateTemplate):
+            rest.skip()
+            flow.finish(workout, updateTemplate: updateTemplate)
+        case .discard:
+            rest.skip()
+            flow.discard(workout)
         case .minimise: break
         }
     }

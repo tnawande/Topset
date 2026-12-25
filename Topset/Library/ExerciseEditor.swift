@@ -87,7 +87,7 @@ struct ExerciseEditor: View {
                         HStack {
                             Text("Rest")
                             Spacer()
-                            Text("\(rest / 60):" + String(format: "%02d", rest % 60)).font(.numeral(22))
+                            Text(Format.clock(rest)).font(.numeral(22))
                         }
                     }
                 }
