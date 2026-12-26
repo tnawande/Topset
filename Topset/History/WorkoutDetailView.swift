@@ -55,7 +55,7 @@ struct WorkoutDetailView: View {
         VStack(alignment: .leading, spacing: 22) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(workout.name).font(.title1).foregroundStyle(Color.ink)
-                Text("\(workout.startedAt.formatted(.dateTime.weekday(.wide).month(.wide).day().year())) at \(workout.startedAt.formatted(date: .omitted, time: .shortened))")
+                Text(Days.full(workout.startedAt))
                     .foregroundStyle(Color.dim)
             }
             if workout.isRest {

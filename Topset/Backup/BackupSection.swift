@@ -22,7 +22,7 @@ struct BackupSection: View {
         Section {
             Button("Export backup", systemImage: "square.and.arrow.up", action: export)
                 .fileExporter(isPresented: $exporting, document: document, contentType: .json,
-                              defaultFilename: "topset-backup-\(Date.now.formatted(.iso8601.year().month().day()))") { result in
+                              defaultFilename: "topset-backup-\(Days.stamp(.now))") { result in
                     switch result {
                     case .success: lastExport = Date.now.timeIntervalSinceReferenceDate
                     case .failure(let error): message = ("Export failed", error.localizedDescription)

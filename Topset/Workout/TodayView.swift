@@ -10,6 +10,7 @@ struct TodayView: View {
     @State private var chosen: UUID?
     @State private var restLogged = 0
     @State private var settings = false
+    private let clock = DayClock.shared
 
     private var selected: WorkoutTemplate? { templates.first { $0.uuid == chosen } ?? upNext }
 
@@ -45,7 +46,7 @@ struct TodayView: View {
             .padding(16)
         }
         .background(Color.ground)
-        .navigationTitle(Date.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
+        .navigationTitle(clock.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
         .toolbar { Button("Settings", systemImage: "gearshape") { settings = true } }
         .sheet(isPresented: $settings) { SettingsView() }
         .sensoryFeedback(.success, trigger: restLogged)
@@ -106,7 +107,7 @@ struct TodayView: View {
                 Capsule().fill(isSelected ? Color.plate : Color.raised).frame(width: 8, height: 34)
                 Text(template.name).font(.cardTitle).foregroundStyle(Color.ink)
                 Spacer()
-                Text(template.lastUsed.map { Self.ago($0) } ?? "Not done yet").font(.label).foregroundStyle(Color.dim)
+                Text(template.lastUsed.map { Days.ago($0, now: clock.now) } ?? "Not done yet").font(.label).foregroundStyle(Color.dim)
             }
             .frame(minHeight: 56)
             .contentShape(.rect)
@@ -115,11 +116,5 @@ struct TodayView: View {
         .disabled(!active.isEmpty)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
         .overlay(alignment: .bottom) { Rectangle().fill(Color.hairline).frame(height: 0.5) }
-    }
-
-    private static func ago(_ date: Date) -> String {
-        let days = Calendar.current.dateComponents([.day], from: Calendar.current.startOfDay(for: date),
-                                                   to: Calendar.current.startOfDay(for: .now)).day ?? 0
-        return days <= 0 ? "Today" : days == 1 ? "Yesterday" : "\(days) days ago"
     }
 }

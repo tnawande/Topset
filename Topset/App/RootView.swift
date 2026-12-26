@@ -34,6 +34,7 @@ struct RootView: View {
         }
         .onChange(of: phase, initial: true) {
             guard phase == .active else { return }
+            DayClock.shared.refresh()
             rest.refresh()
             RestNotifications.clearDelivered()
         }
