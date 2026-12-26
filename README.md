@@ -15,7 +15,7 @@ Everything below is **demo data**, made up for these pictures. None of it is a r
 
 | Today | Live workout | Resting |
 |:---:|:---:|:---:|
-| <img src="docs/screenshots/today.png" width="240" alt="Today screen with the next workout and a Start button. Demo data."> | <img src="docs/screenshots/workout.png" width="240" alt="Bench press with a target, the reason for it and three sets to log. Demo data."> | <img src="docs/screenshots/resting.png" width="240" alt="Rest countdown under a logged set. Demo data."> |
+| <img src="docs/screenshots/today.png" width="240" alt="Today screen with the next workout and a Start button. Demo data."> | <img src="docs/screenshots/workout.png" width="240" alt="Smith machine incline press with a target, the reason for it and three sets to log. Demo data."> | <img src="docs/screenshots/resting.png" width="240" alt="Rest countdown under a logged set. Demo data."> |
 
 | Strength | Weekly sets | History |
 |:---:|:---:|:---:|
@@ -93,7 +93,7 @@ Some choices worth knowing:
 
 ## Tests
 
-183 tests, run with ⌘U in Xcode or:
+185 tests, run with ⌘U in Xcode or:
 
 ```bash
 xcodebuild test -project Topset.xcodeproj -scheme Topset -destination 'platform=iOS Simulator,name=iPhone 17'
