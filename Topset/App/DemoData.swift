@@ -6,17 +6,13 @@ import SwiftData
 /// and the dates count back from today. It lives in memory only and is not compiled into release builds.
 ///
 /// Launch with `-demo`. Add `-sessions 5` for only the last five workouts (0 for none), or `-underway` to open with
-/// today's workout already done and ready to finish. To open it from the Home Screen icon in the simulator:
-///
-///     xcrun simctl spawn booted defaults write com.tnawande.Topset demo -bool YES
+/// today's workout already done and ready to finish.
 @MainActor
 enum DemoData {
     static let bodyweight = 178.0
     static let mainLift = "Smith_Machine_Incline_Bench_Press"
 
-    static var isRequested: Bool {
-        ProcessInfo.processInfo.arguments.contains("-demo") || UserDefaults.standard.bool(forKey: "demo")
-    }
+    static var isRequested: Bool { ProcessInfo.processInfo.arguments.contains("-demo") }
 
     /// Fills the store the way the launch arguments ask.
     static func fill(_ context: ModelContext) {
