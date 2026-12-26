@@ -52,6 +52,7 @@ struct HistorySetEditor: View {
                             .labelStyle(.iconOnly)
                             .buttonStyle(QuietButtonStyle())
                             .frame(width: 58)
+                            .warns(when: confirmDelete)
                             .confirmationDialog(isLastSet ? "Delete this workout?" : "Delete \(before)?", isPresented: $confirmDelete, titleVisibility: .visible) {
                                 Button(isLastSet ? "Delete workout" : "Delete set", role: .destructive) { finish(.delete) }
                             } message: {

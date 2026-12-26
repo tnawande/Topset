@@ -40,6 +40,7 @@ struct SettingsView: View {
                         }
                     }
                     .buttonStyle(.plain)
+                    .sensoryFeedback(.selection, trigger: plateSizes)
                 } header: { Text("Plates at your gym") } footer: {
                     Text("Used to show what to load on each side.")
                 }

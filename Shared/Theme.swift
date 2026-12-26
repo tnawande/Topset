@@ -36,6 +36,21 @@ extension Font {
     static let label = Font.system(size: 13, weight: .medium)
 }
 
+private struct PressEffect: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let isPressed: Bool
+    func body(content: Content) -> some View {
+        content
+            .scaleEffect(isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(reduceMotion ? nil : .snappy(duration: 0.15), value: isPressed)
+    }
+}
+
+extension View {
+    /// A button that gives a little under the thumb.
+    func pressEffect(_ isPressed: Bool) -> some View { modifier(PressEffect(isPressed: isPressed)) }
+}
+
 struct PlateButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     func makeBody(configuration: Configuration) -> some View {
@@ -45,6 +60,7 @@ struct PlateButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 58)
             .background(Color.plate, in: .rect(cornerRadius: 14))
             .opacity(!isEnabled ? 0.35 : configuration.isPressed ? 0.75 : 1)
+            .pressEffect(configuration.isPressed)
             .contentShape(.rect)
     }
 }
@@ -57,6 +73,7 @@ struct QuietButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: 50)
             .background(Color.raised, in: .rect(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.7 : 1)
+            .pressEffect(configuration.isPressed)
             .contentShape(.rect)
     }
 }

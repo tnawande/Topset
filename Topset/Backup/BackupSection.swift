@@ -29,6 +29,7 @@ struct BackupSection: View {
                     }
                 }
                 // On one row, not the section: SwiftUI repeats a section's modifiers on every row.
+                .warns(when: pending != nil)
                 .alert("Replace everything in Topset?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }),
                        presenting: pending) { backup in
                     Button("Replace", role: .destructive) { restore(backup) }

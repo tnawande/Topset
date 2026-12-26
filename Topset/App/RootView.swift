@@ -38,7 +38,8 @@ struct RootView: View {
             rest.refresh()
             RestNotifications.clearDelivered()
         }
-        .sensoryFeedback(.success, trigger: rest.finishedCount)
+        // The workout screen does this itself while it covers this one.
+        .sensoryFeedback(trigger: rest.finishedCount) { _, _ in showingWorkout ? nil : .success }
         .fullScreenCover(isPresented: $showingWorkout, onDismiss: finishEnding) {
             if let workout = active.first {
                 LiveWorkoutView(workout: workout) { ending = $0; showingWorkout = false }

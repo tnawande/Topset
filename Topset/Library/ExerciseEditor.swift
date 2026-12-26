@@ -118,6 +118,7 @@ struct ExerciseEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) { Button("Save", action: save).disabled(!canSave) }
             }
+            .warns(when: confirmDelete)
             .confirmationDialog("Delete this exercise?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("Delete", role: .destructive) {
                     exercise?.isHidden = true

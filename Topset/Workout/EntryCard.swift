@@ -108,8 +108,9 @@ struct EntryCard: View {
     private var summary: String {
         let done = entry.workingSets.filter(\.isDone)
         if !done.isEmpty { return done.map { LiveWorkoutView.describe($0, entry.kind) }.joined(separator: ", ") }
-        guard let weight = entry.targetWeight, let amount = entry.targetAmounts.first else { return "\(entry.targetSets.count) sets" }
-        return "\(entry.targetSets.count) sets, \(Format.set(weight: weight, amount: amount, kind: entry.kind))"
+        let count = entry.targetSets.count == 1 ? "1 set" : "\(entry.targetSets.count) sets"
+        guard let weight = entry.targetWeight, let amount = entry.targetAmounts.first else { return count }
+        return "\(count), \(Format.set(weight: weight, amount: amount, kind: entry.kind))"
     }
 
     static func restChoices(including current: Int) -> [Int] {
@@ -204,9 +205,11 @@ private struct SetRow: View {
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         if kind != .timed || set.weight > 0 {
                             Text(needsWeight ? "–" : Format.shortWeight(set.weight, kind: kind)).font(.numeral(32))
+                                .contentTransition(.numericText(value: set.weight))
                             Text("×").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.dim)
                         }
                         Text(set.amount == 0 ? "–" : Format.amount(set.amount, kind: kind)).font(.numeral(32))
+                            .contentTransition(.numericText(value: Double(set.amount)))
                     }
                     .foregroundStyle(set.type == .warmup ? Color.dim : Color.ink)
                     if let last { Text(last).font(.label).foregroundStyle(Color.dim) }
@@ -220,6 +223,7 @@ private struct SetRow: View {
             Button { actions.toggle(set) } label: {
                 Image(systemName: "checkmark")
                     .font(.system(size: 20, weight: .heavy))
+                    .symbolEffect(.bounce, value: set.isDone)
                     .foregroundStyle(set.isDone ? Color.onPlate : Color.dim)
                     .frame(width: 58, height: 48)
                     .background(set.isDone ? Color.plate : Color.raised, in: .rect(cornerRadius: 12))

@@ -39,7 +39,7 @@ struct WorkoutDetailView: View {
     }
 
     private func apply(_ change: HistorySetEditor.Change, to set: SetEntry) {
-        withAnimation(.snappy) {
+        withAnimation(.app) {
             switch change {
             case .save(let weight, let amount, let repsLeft, let type):
                 store.edit(set, weight: weight, amount: amount, repsLeft: repsLeft, type: type)
@@ -75,6 +75,7 @@ struct WorkoutDetailView: View {
                 }
                 Button("Delete workout", role: .destructive) { confirmDelete = true }
                     .foregroundStyle(.red).frame(maxWidth: .infinity, minHeight: 50)
+                    .warns(when: confirmDelete)
                     .confirmationDialog("Delete this workout?", isPresented: $confirmDelete, titleVisibility: .visible) {
                         Button("Delete workout", role: .destructive) {
                             dismiss()

@@ -48,7 +48,7 @@ struct WorkoutSavedSheet: View {
             records = workout.sortedEntries.flatMap { entry in
                 entry.sortedSets.filter { found[$0.uuid] != nil }.map { "\(entry.exerciseName), \(Format.set(weight: $0.weight, amount: $0.amount, kind: entry.kind))" }
             }
-            withAnimation(.spring(duration: 0.4, bounce: 0.4)) { appeared = true }
+            withAnimation(UIAccessibility.isReduceMotionEnabled ? nil : .spring(duration: 0.4, bounce: 0.4)) { appeared = true }
         }
         .sensoryFeedback(.success, trigger: appeared)
     }

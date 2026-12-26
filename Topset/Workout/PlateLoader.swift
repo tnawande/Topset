@@ -75,7 +75,7 @@ struct PlateLoader: View {
             .padding(.trailing, 24)
         }
         .frame(height: 60)
-        .animation(.snappy(duration: 0.2), value: plates)
+        .animation(.app, value: plates)
     }
 
     private var isEmptyBar: Bool { plates.isEmpty && weight == bar.weight && weight > 0 }

@@ -14,13 +14,14 @@ struct FinishSheet: View {
     var body: some View {
         let done = working.filter(\.isDone).count
         let left = working.count - done
+        let minutes = Int(Date.now.timeIntervalSince(workout.startedAt) / 60)
         let flow = WorkoutFlow(context: context)
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
                     HStack(alignment: .firstTextBaseline, spacing: 28) {
                         figure("\(done)", done == 1 ? "working set" : "working sets")
-                        figure("\(Int(Date.now.timeIntervalSince(workout.startedAt) / 60))", "minutes")
+                        figure("\(minutes)", minutes == 1 ? "minute" : "minutes")
                     }
                     VStack(alignment: .leading, spacing: 12) {
                         ForEach(workout.sortedEntries.filter { $0.workingSets.contains(where: \.isDone) }, id: \.uuid) { entry in
@@ -62,6 +63,7 @@ struct FinishSheet: View {
             .navigationTitle(workout.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Keep going") { dismiss() } } }
+            .warns(when: confirmDiscard)
             .confirmationDialog("Discard this workout?", isPresented: $confirmDiscard, titleVisibility: .visible) {
                 Button("Discard \(done) logged \(done == 1 ? "set" : "sets")", role: .destructive) { end(.discard) }
             } message: { Text("This can't be undone.") }

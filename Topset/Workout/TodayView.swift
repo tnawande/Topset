@@ -9,6 +9,7 @@ struct TodayView: View {
     @AppStorage("bodyweight") private var bodyweight = 0.0
     @State private var chosen: UUID?
     @State private var restLogged = 0
+    @State private var started = 0
     @State private var settings = false
     private let clock = DayClock.shared
 
@@ -39,6 +40,7 @@ struct TodayView: View {
                 if active.isEmpty {
                     Button("Start an empty workout") {
                         WorkoutFlow(context: context).start(nil, bodyweight: bodyweight > 0 ? bodyweight : nil)
+                        started += 1
                         openWorkout()
                     }
                     .buttonStyle(QuietButtonStyle())
@@ -51,7 +53,8 @@ struct TodayView: View {
         .toolbar { Button("Settings", systemImage: "gearshape") { settings = true } }
         .sheet(isPresented: $settings) { SettingsView() }
         .sensoryFeedback(.success, trigger: restLogged)
-        .sensoryFeedback(.selection, trigger: chosen)
+        .sensoryFeedback(.selection, trigger: chosen) { _, new in new != nil }
+        .sensoryFeedback(.impact(weight: .medium), trigger: started)
     }
 
     private func hero(_ template: WorkoutTemplate) -> some View {
@@ -81,6 +84,7 @@ struct TodayView: View {
                 Button("Start workout") {
                     WorkoutFlow(context: context).start(template, bodyweight: bodyweight > 0 ? bodyweight : nil)
                     chosen = nil
+                    started += 1
                     openWorkout()
                 }
                 .buttonStyle(PlateButtonStyle())

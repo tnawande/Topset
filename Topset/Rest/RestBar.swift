@@ -3,6 +3,11 @@ import SwiftUI
 /// The countdown above the log button. The log button stays where it is and works throughout.
 struct RestBar: View {
     let timer: RestTimer
+    /// The bar is gone afterwards, so the screen around it does the haptic.
+    let skip: () -> Void
+    @State private var adjusted = 0
+    /// The countdown turns yellow for the last seconds, so you can see it from the rack.
+    private static let nearlyOver = 10
 
     var body: some View {
         if let state = timer.state {
@@ -11,6 +16,7 @@ struct RestBar: View {
                 if timer.isOver { done(state) } else { running(state) }
             }
             .padding(.bottom, 8)
+            .sensoryFeedback(.selection, trigger: adjusted)
         }
     }
 
@@ -19,14 +25,14 @@ struct RestBar: View {
             HStack(spacing: 8) {
                 TimelineView(.periodic(from: state.startedAt, by: 1)) { context in
                     let left = state.remaining(at: context.date)
-                    Text(Format.clock(left)).font(.numeral(36)).foregroundStyle(Color.ink)
+                    Text(Format.clock(left)).font(.numeral(36)).foregroundStyle(left <= Self.nearlyOver ? Color.plateText : Color.ink)
                         .contentTransition(.numericText(countsDown: true))
                         .accessibilityLabel("Rest, \(left) seconds left")
                 }
                 Spacer(minLength: 0)
-                Button("−15s") { timer.adjust(by: -15) }.accessibilityLabel("15 seconds less")
-                Button("+15s") { timer.adjust(by: 15) }.accessibilityLabel("15 seconds more")
-                Button("Skip") { timer.skip() }.accessibilityLabel("Skip rest")
+                Button("−15s") { timer.adjust(by: -15); adjusted += 1 }.accessibilityLabel("15 seconds less")
+                Button("+15s") { timer.adjust(by: 15); adjusted += 1 }.accessibilityLabel("15 seconds more")
+                Button("Skip") { skip() }.accessibilityLabel("Skip rest")
             }
             .buttonStyle(RestButtonStyle())
             TimelineView(.animation(minimumInterval: 0.25)) { context in
@@ -62,6 +68,7 @@ private struct RestButtonStyle: ButtonStyle {
             .frame(width: 66, height: 48)
             .background(Color.raised, in: .rect(cornerRadius: 12))
             .opacity(configuration.isPressed ? 0.6 : 1)
+            .pressEffect(configuration.isPressed)
             .contentShape(.rect)
     }
 }

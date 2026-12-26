@@ -37,6 +37,7 @@ struct TemplateListView: View {
         .background(Color.ground)
         .navigationTitle("Your days")
         .toolbar { EditButton() }
+        .warns(when: deleting != nil)
         .confirmationDialog("Delete \(deleting?.name ?? "")?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                             titleVisibility: .visible) {
             Button("Delete day", role: .destructive) {
@@ -117,7 +118,7 @@ private struct TemplateItemRow: View {
             }
         }
         .frame(minHeight: 48)
-        .accessibilityLabel("\(name), \(item.sets) sets")
+        .accessibilityLabel("\(name), \(item.sets) \(item.sets == 1 ? "set" : "sets")")
         .onChange(of: item.sets) { context.commit() }
     }
 }
