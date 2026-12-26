@@ -34,9 +34,11 @@ import Testing
         bench.imageNames = ["bench_0.heic"]
         bench.low = 5; bench.high = 8; bench.increment = 2.5; bench.restSeconds = 210
         bench.isFavourite = true
+        bench.startingWeight = 33.5
         let machine = Exercise(key: "custom-0001", name: "Iso Row ✊")
         machine.equipment = "machine"; machine.isCustom = true; machine.kind = .assisted
         machine.notes = "Seat 4, thumbless grip"
+        machine.plateLoaded = true
         machine.primary = [.lats]
         let hidden = Exercise(key: "custom-0002", name: "Deleted machine")
         hidden.isCustom = true; hidden.isHidden = true; hidden.category = "stretching"

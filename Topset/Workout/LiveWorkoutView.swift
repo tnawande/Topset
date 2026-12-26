@@ -4,7 +4,7 @@ import SwiftUI
 struct LiveWorkoutView: View {
     enum Ending: Equatable { case minimise, discard, finish(updateTemplate: Bool) }
     private enum Sheet: Identifiable {
-        case editSet(SetEntry), addExercise, swap(WorkoutEntry), reorder, finish, settings(Exercise, WorkoutEntry), howTo(String), note(Exercise)
+        case editSet(SetEntry), addExercise, swap(WorkoutEntry), reorder, finish, settings(Exercise, WorkoutEntry), howTo(String), note(Exercise), plates(Exercise)
         var id: String {
             switch self {
             case .editSet(let set): "set-\(set.uuid)"
@@ -15,6 +15,7 @@ struct LiveWorkoutView: View {
             case .settings(let exercise, _): "settings-\(exercise.key)"
             case .howTo(let key): "how-\(key)"
             case .note(let exercise): "note-\(exercise.key)"
+            case .plates(let exercise): "plates-\(exercise.key)"
             }
         }
     }
@@ -110,7 +111,7 @@ struct LiveWorkoutView: View {
     private var nextUp: NextUp? {
         guard let entry = current.flatMap({ $0.isComplete ? nil : $0 }) ?? entries.first(where: { !$0.isComplete }),
               let set = entry.nextSet else { return nil }
-        let load = entry.needsWeight(set.weight) ? nil : Format.set(weight: set.weight, amount: set.amount, kind: entry.kind)
+        let load = entry.missing(in: set) != nil ? nil : Format.set(weight: set.weight, amount: set.amount, kind: entry.kind)
         return NextUp(exercise: entry.exerciseName, detail: [place(of: set, in: entry), load].compactMap(\.self).joined(separator: ", "))
     }
 
@@ -118,12 +119,12 @@ struct LiveWorkoutView: View {
         VStack(spacing: 0) {
             RestBar(timer: rest)
             if let entry = current, let set = entry.nextSet {
-                let missingWeight = entry.needsWeight(set.weight)
+                let missing = entry.missing(in: set)
                 Button {
-                    missingWeight ? (sheet = .editSet(set)) : log(set, in: entry)
+                    missing != nil ? (sheet = .editSet(set)) : log(set, in: entry)
                 } label: {
                     VStack(spacing: 1) {
-                        Text(missingWeight ? (entry.kind == .assisted ? "Enter assistance" : "Enter weight") : "Log \(Format.set(weight: set.weight, amount: set.amount, kind: entry.kind))").font(.numeral(26))
+                        Text(missing.map { "Enter \($0)" } ?? "Log \(Format.set(weight: set.weight, amount: set.amount, kind: entry.kind))").font(.numeral(26))
                         Text(position(of: set, in: entry)).font(.label).opacity(0.75)
                     }
                     .lineLimit(1)
@@ -191,7 +192,7 @@ struct LiveWorkoutView: View {
             toggle: { set in
                 if set.isDone {
                     flow.unlog(set); rest.cancel(startedBy: set.uuid); changed += 1
-                } else if entry.needsWeight(set.weight) {
+                } else if entry.missing(in: set) != nil {
                     sheet = .editSet(set)
                 } else {
                     log(set, in: entry)
@@ -205,6 +206,7 @@ struct LiveWorkoutView: View {
             note: { if let exercise = context.exercise(entry.exerciseKey) { sheet = .note(exercise) } },
             swap: { sheet = .swap(entry) },
             settings: { if let exercise = context.exercise(entry.exerciseKey) { sheet = .settings(exercise, entry) } },
+            plates: { if let exercise = context.exercise(entry.exerciseKey) { sheet = .plates(exercise) } },
             rest: { seconds in
                 context.exercise(entry.exerciseKey)?.restSeconds = seconds
                 context.commit()
@@ -220,7 +222,7 @@ struct LiveWorkoutView: View {
         switch sheet {
         case .editSet(let set):
             if let entry = set.entry {
-                SetEditor(set: set, entry: entry, step: context.exercise(entry.exerciseKey)?.increment ?? 5) { log(set, in: entry) }
+                SetEditor(set: set, entry: entry, exercise: context.exercise(entry.exerciseKey)) { log(set, in: entry) }
             }
         case .addExercise:
             ExercisePicker { key in
@@ -235,6 +237,7 @@ struct LiveWorkoutView: View {
         case .reorder: ReorderSheet(workout: workout)
         case .finish: FinishSheet(workout: workout, close: close)
         case .settings(let exercise, let entry): ExerciseEditor(exercise: exercise) { _ in flow.replan(entry) }
+        case .plates(let exercise): StartingWeightEditor(exercise: exercise)
         case .note(let exercise): PinnedNoteEditor(exercise: exercise)
         case .howTo(let key): NavigationStack { ExerciseDetailView(key: key) }
         }

@@ -1,0 +1,66 @@
+Exercise.category: String
+Exercise.equipment: String
+Exercise.high: Int
+Exercise.imageNames: Array<String>
+Exercise.increment: Double
+Exercise.instructions: Array<String>
+Exercise.isCustom: Bool
+Exercise.isFavourite: Bool
+Exercise.isHidden: Bool
+Exercise.key: String unique
+Exercise.kindRaw: String
+Exercise.low: Int
+Exercise.name: String
+Exercise.notes: String
+Exercise.plateLoaded: Optional<Bool>
+Exercise.primaryRaw: Array<String>
+Exercise.restSeconds: Int
+Exercise.secondaryRaw: Array<String>
+Exercise.startingWeight: Optional<Double>
+SetEntry.amount: Int
+SetEntry.completedAt: Optional<Date>
+SetEntry.entry -> WorkoutEntry nullify
+SetEntry.isDone: Bool
+SetEntry.isWarmup: Bool
+SetEntry.order: Int
+SetEntry.repsLeft: Optional<Int>
+SetEntry.typeRaw: Optional<String>
+SetEntry.uuid: UUID
+SetEntry.weight: Double
+TemplateItem.exerciseKey: String
+TemplateItem.order: Int
+TemplateItem.sets: Int
+TemplateItem.template -> WorkoutTemplate nullify
+Workout.bodyweight: Optional<Double>
+Workout.endedAt: Optional<Date>
+Workout.entries -> WorkoutEntry cascade
+Workout.isRest: Bool
+Workout.name: String
+Workout.notes: String
+Workout.startedAt: Date
+Workout.templateID: Optional<UUID>
+Workout.uuid: UUID
+WorkoutEntry.deloadWeight: Optional<Double>
+WorkoutEntry.exerciseKey: String
+WorkoutEntry.exerciseName: String
+WorkoutEntry.finishedAt: Optional<Date>
+WorkoutEntry.kindRaw: String
+WorkoutEntry.notes: String
+WorkoutEntry.order: Int
+WorkoutEntry.plannedSets: Int
+WorkoutEntry.plateauHigh: Optional<Int>
+WorkoutEntry.plateauLow: Optional<Int>
+WorkoutEntry.plateauSessions: Int
+WorkoutEntry.sets -> SetEntry cascade
+WorkoutEntry.targetAction: String
+WorkoutEntry.targetAmounts: Array<Int>
+WorkoutEntry.targetReason: String
+WorkoutEntry.targetWeight: Optional<Double>
+WorkoutEntry.uuid: UUID
+WorkoutEntry.workout -> Workout nullify
+WorkoutTemplate.isRest: Bool
+WorkoutTemplate.items -> TemplateItem cascade
+WorkoutTemplate.lastUsed: Optional<Date>
+WorkoutTemplate.name: String
+WorkoutTemplate.order: Int
+WorkoutTemplate.uuid: UUID

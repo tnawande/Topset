@@ -11,7 +11,7 @@ struct EntryCard: View {
         let deleteSet: (SetEntry) -> Void
         let setType: (SetEntry, SetType) -> Void
         let addSet: (SetType) -> Void
-        let note, swap, settings: () -> Void
+        let note, swap, settings, plates: () -> Void
         let rest: (Int) -> Void
         let howTo, remove, deload, newRange: () -> Void
     }
@@ -22,6 +22,8 @@ struct EntryCard: View {
     @Environment(\.modelContext) private var context
     /// A query, not a one-off fetch, so edits to the pinned note show up straight away.
     @Query private var exercises: [Exercise]
+    @AppStorage(SetType.warmupSetting) private var logsWarmups = false
+    @AppStorage(PlateMath.settingKey) private var plateSizes = PlateMath.settingDefault
     @State private var last: [(type: SetType, weight: Double, amount: Int)] = []
 
     init(entry: WorkoutEntry, isOpen: Bool, actions: Actions) {
@@ -38,17 +40,18 @@ struct EntryCard: View {
                     Button(action: actions.note) { PinnedNote(text: note) }.buttonStyle(.plain).accessibilityHint("Edits the note")
                 }
                 target
+                plateGuide
                 if entry.plateauSessions > 0 { plateau }
                 VStack(spacing: 0) {
                     let sets = entry.sortedSets
                     ForEach(sets, id: \.uuid) { set in
-                        SetRow(set: set, kind: entry.kind, needsWeight: entry.needsWeight(set.weight), marker: entry.marker(of: set), last: previous(set),
+                        SetRow(set: set, kind: entry.kind, needsWeight: entry.needsWeight(set.weight), offersWarmup: logsWarmups, marker: entry.marker(of: set), last: previous(set),
                                isNext: set === entry.nextSet, actions: actions)
                     }
                 }
                 HStack(spacing: 8) {
                     Button("Add set") { actions.addSet(.normal) }
-                    Button("Warm-up") { actions.addSet(.warmup) }.accessibilityLabel("Add warm-up")
+                    if logsWarmups { Button("Warm-up") { actions.addSet(.warmup) }.accessibilityLabel("Add warm-up") }
                     Button("Drop set") { actions.addSet(.drop) }.accessibilityLabel("Add drop set")
                 }
                 .buttonStyle(QuietButtonStyle())
@@ -82,6 +85,9 @@ struct EntryCard: View {
                 Button("Pinned note", systemImage: "pin", action: actions.note)
                 Button("Swap exercise", systemImage: "arrow.left.arrow.right", action: actions.swap)
                 Button("Rep range and increment", systemImage: "slider.horizontal.3", action: actions.settings)
+                if entry.kind == .weighted {
+                    Button("Plates and starting weight", systemImage: "circle.circle", action: actions.plates)
+                }
                 if let exercise = exercises.first {
                     Menu("Rest: \(Format.clock(exercise.restSeconds))", systemImage: "timer") {
                         Picker("Rest", selection: Binding(get: { exercise.restSeconds }, set: { actions.rest($0) })) {
@@ -120,6 +126,23 @@ struct EntryCard: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Target. \(entry.targetReason)")
+    }
+
+    /// What to put on the bar for the next set. Tapping it opens the starting weight.
+    @ViewBuilder private var plateGuide: some View {
+        if let bar = exercises.first?.bar, let weight = entry.nextSet?.weight ?? entry.targetWeight, weight > 0 {
+            Button(action: actions.plates) {
+                Label(PlateMath.guide(for: weight, bar: bar, sizes: PlateMath.decode(plateSizes))
+                      + (weight < bar.weight ? " Tap to set yours." : ""), systemImage: "circle.circle")
+                    .font(.system(size: 15, weight: .medium)).monospacedDigit().foregroundStyle(Color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 12).padding(.vertical, 10)
+                    .background(Color.raised, in: .rect(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Changes the starting weight")
+        }
     }
 
     private func targetHeadline(_ weight: Double) -> String {
@@ -167,6 +190,7 @@ private struct SetRow: View {
     let set: SetEntry
     let kind: ExerciseKind
     let needsWeight: Bool
+    let offersWarmup: Bool
     let marker: String
     let last: String?
     let isNext: Bool
@@ -182,7 +206,7 @@ private struct SetRow: View {
                             Text(needsWeight ? "–" : Format.shortWeight(set.weight, kind: kind)).font(.numeral(32))
                             Text("×").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.dim)
                         }
-                        Text(Format.amount(set.amount, kind: kind)).font(.numeral(32))
+                        Text(set.amount == 0 ? "–" : Format.amount(set.amount, kind: kind)).font(.numeral(32))
                     }
                     .foregroundStyle(set.type == .warmup ? Color.dim : Color.ink)
                     if let last { Text(last).font(.label).foregroundStyle(Color.dim) }
@@ -190,7 +214,7 @@ private struct SetRow: View {
                 .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
                 .contentShape(.rect)
             }
-            .accessibilityLabel("\(spokenName), \(needsWeight ? "no weight yet" : Format.weight(set.weight, kind: kind)), \(set.amount) \(kind.amountLabel.lowercased())")
+            .accessibilityLabel("\(spokenName), \(needsWeight ? "no weight yet" : Format.weight(set.weight, kind: kind)), \(set.amount == 0 ? "no" : "\(set.amount)") \(kind.amountLabel.lowercased())\(set.amount == 0 ? " yet" : "")")
             .accessibilityHint("Edits this set")
             if set.isDone && set.type == .normal { effort }
             Button { actions.toggle(set) } label: {
@@ -223,7 +247,7 @@ private struct SetRow: View {
     private var typeMenu: some View {
         Menu {
             Picker("Set type", selection: Binding(get: { set.type }, set: { actions.setType(set, $0) })) {
-                ForEach(SetType.allCases) { Text($0.label).tag($0) }
+                ForEach(SetType.choices(warmups: offersWarmup, for: set.type)) { Text($0.label).tag($0) }
             }
         } label: {
             Text(marker).font(.numeral(20))

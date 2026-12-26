@@ -188,7 +188,17 @@ struct WorkoutFlow {
     func log(_ set: SetEntry) {
         set.isDone = true
         set.completedAt = .now
+        fillEmptySets(after: set)
         context.commit()
+    }
+
+    /// The first time through an exercise, sets that are still blank start from what you just did.
+    private func fillEmptySets(after set: SetEntry) {
+        guard set.type.countsTowardTarget, let entry = set.entry else { return }
+        for later in entry.targetSets where later.order > set.order && !later.isDone {
+            if later.amount == 0 { later.amount = set.amount }
+            if entry.needsWeight(later.weight) { later.weight = set.weight }
+        }
     }
 
     func unlog(_ set: SetEntry) {
@@ -234,16 +244,16 @@ struct WorkoutFlow {
         case .warmup:
             let base = straight.first?.weight ?? 0
             let half = share(0.5, of: base)
-            set = SetEntry(order: 0, weight: entry.kind == .assisted ? base : half, amount: entry.kind == .timed ? 15 : 8, type: .warmup)
+            set = SetEntry(order: 0, weight: entry.kind == .assisted ? base : half, amount: straight.first?.amount == 0 ? 0 : entry.kind == .timed ? 15 : 8, type: .warmup)
             sets.insert(set, at: sets.lastIndex { $0.type == .warmup }.map { $0 + 1 } ?? 0)
         case .drop:
             // About 20% off the set before it. On an assisted machine that means 20% more help.
             let before = entry.workingSets.last
             set = SetEntry(order: 0, weight: share(entry.kind == .assisted ? 1.2 : 0.8, of: before?.weight ?? 0),
-                           amount: before?.amount ?? 8, type: .drop)
+                           amount: before?.amount ?? 0, type: .drop)
             sets.append(set)
         case .normal, .failure:
-            set = SetEntry(order: 0, weight: straight.last?.weight ?? 0, amount: straight.last?.amount ?? 8, type: type)
+            set = SetEntry(order: 0, weight: straight.last?.weight ?? 0, amount: straight.last?.amount ?? entry.targetAmounts.first ?? 0, type: type)
             // Before any drop sets, which finish the exercise.
             sets.insert(set, at: straight.last.flatMap { last in sets.firstIndex { $0 === last } }.map { $0 + 1 } ?? sets.endIndex)
         }

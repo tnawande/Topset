@@ -9,7 +9,7 @@ private final class BundleMarker {}
 /// Opens databases written by earlier versions of the app and checks that nothing is lost.
 @MainActor struct MigrationTests {
     /// The newest recorded schema. After a model change: add 1, then record `schema-N` with `FixtureRecorder`.
-    nonisolated static let latest = 2
+    nonisolated static let latest = 3
 
     static func fixture(_ version: Int, _ type: String) throws -> URL {
         try #require(Bundle(for: BundleMarker.self).url(forResource: "schema-\(version)", withExtension: type),

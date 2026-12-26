@@ -25,7 +25,8 @@ struct BackupStore {
         .init(key: e.key, name: e.name, equipment: e.equipment, category: e.category, kindRaw: e.kindRaw, notes: e.notes,
               instructions: e.instructions, imageNames: e.imageNames, primaryRaw: e.primaryRaw, secondaryRaw: e.secondaryRaw,
               low: e.low, high: e.high, restSeconds: e.restSeconds, increment: e.increment,
-              isFavourite: e.isFavourite, isCustom: e.isCustom, isHidden: e.isHidden)
+              isFavourite: e.isFavourite, isCustom: e.isCustom, isHidden: e.isHidden,
+              startingWeight: e.startingWeight, plateLoaded: e.plateLoaded)
     }
 
     private func record(_ t: WorkoutTemplate) -> Backup.TemplateRecord {
@@ -105,6 +106,7 @@ struct BackupStore {
         e.primaryRaw = r.primaryRaw; e.secondaryRaw = r.secondaryRaw
         e.low = r.low; e.high = r.high; e.restSeconds = r.restSeconds; e.increment = r.increment
         e.isFavourite = r.isFavourite; e.isCustom = r.isCustom; e.isHidden = r.isHidden
+        e.startingWeight = r.startingWeight; e.plateLoaded = r.plateLoaded
     }
 
     private func insert(_ r: Backup.TemplateRecord) {

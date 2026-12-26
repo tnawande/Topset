@@ -20,6 +20,10 @@ final class Exercise {
     /// Smallest jump available, in lb. Zero means progress by reps or seconds only.
     var increment: Double = 5
     var restSeconds: Int = 120
+    /// What the empty bar or machine weighs. Nil until you set it: `usualBar` then decides.
+    var startingWeight: Double?
+    /// Whether it takes plates. Nil until you choose.
+    var plateLoaded: Bool?
 
     var isFavourite: Bool = false
     var isCustom: Bool = false
@@ -43,6 +47,20 @@ final class Exercise {
     var secondary: [Muscle] {
         get { secondaryRaw.compactMap(Muscle.init) }
         set { secondaryRaw = newValue.map(\.rawValue) }
+    }
+
+    /// The starting weight assumed until you set your own: 45 for a barbell, 35 for a Smith machine. Nil if it takes no plates.
+    static func usualBar(name: String, equipment: String) -> Double? {
+        isSmith(name) ? 35 : equipment == "barbell" ? 45 : nil
+    }
+    private static func isSmith(_ name: String) -> Bool { name.localizedCaseInsensitiveContains("smith") }
+
+    /// Set for plate-loaded lifts only.
+    var bar: PlateMath.Bar? {
+        let usual = Self.usualBar(name: name, equipment: equipment)
+        guard kind == .weighted, plateLoaded ?? (usual != nil) else { return nil }
+        let isBar = Self.isSmith(name) || equipment == "barbell" || equipment == "e-z curl bar"
+        return .init(weight: startingWeight ?? usual ?? 0, noun: isBar ? "bar" : "machine")
     }
     var rangeText: String { kind == .timed ? "\(low)–\(high)s" : "\(low)–\(high) reps" }
 }

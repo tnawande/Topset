@@ -23,6 +23,8 @@ struct Backup: Codable, Equatable {
         var low, high, restSeconds: Int
         var increment: Double
         var isFavourite, isCustom, isHidden: Bool
+        var startingWeight: Double?
+        var plateLoaded: Bool?
     }
 
     struct TemplateRecord: Codable, Equatable {

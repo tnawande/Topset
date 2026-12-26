@@ -2,9 +2,9 @@
 
 A native, fully offline iPhone gym tracker built with SwiftUI and SwiftData. Weights in lb. Work in progress.
 
-**Working now:** exercise library, custom exercises, editable workout days, live logging with crash recovery, set types, pinned notes, progressive overload targets that explain themselves, a rest timer, workout history with editing and PRs, and JSON backup and restore.
+**Working now:** exercise library, custom exercises, editable workout days, live logging with crash recovery, set types, pinned notes, progressive overload targets that explain themselves, plates per side with your own starting weights, a rest timer, workout history with editing and PRs, and JSON backup and restore.
 
-**Next:** plate calculator, charts, weekly sets per muscle and CSV export.
+**Next:** charts, weekly sets per muscle and CSV export.
 
 ## Build
 
@@ -16,6 +16,10 @@ TOPSET_BUNDLE_ID = com.yourname.Topset
 ```
 
 Debug builds accept a `-demo` launch argument, which fills an in-memory database with made-up history.
+
+## Plates
+
+Barbells start at 45 lb and Smith machines at 35. Any exercise can have its own starting weight, set from its ••• menu. Sets are stored as totals and plates are worked out from them, so changing a starting weight never changes a past workout.
 
 ## Rest timer
 

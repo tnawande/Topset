@@ -11,6 +11,7 @@ struct HistorySetEditor: View {
     let onChange: (Change) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @AppStorage(SetType.warmupSetting) private var logsWarmups = false
     @State private var weight: Double
     @State private var amount: Double
     @State private var repsLeft: Int?
@@ -41,7 +42,7 @@ struct HistorySetEditor: View {
             ScrollView {
                 VStack(spacing: 18) {
                     Picker("Set type", selection: $type) {
-                        ForEach(SetType.allCases) { Text($0.label).tag($0) }
+                        ForEach(SetType.choices(warmups: logsWarmups, for: original.type)) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     SetFields(kind: entry.kind, step: step, asksEffort: type == .normal,

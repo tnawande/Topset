@@ -78,6 +78,13 @@ final class WorkoutEntry {
     func needsWeight(_ weight: Double) -> Bool {
         weight == 0 && (!kind.allowsZeroWeight || (kind == .assisted && targetWeight == nil))
     }
+    /// What still has to be entered before a set can be logged, e.g. "weight and reps". Nil when it's ready.
+    func missing(weight: Double, amount: Int) -> String? {
+        let parts = [needsWeight(weight) ? (kind == .assisted ? "assistance" : "weight") : nil,
+                     amount < 1 ? kind.amountLabel.lowercased() : nil].compactMap(\.self)
+        return parts.isEmpty ? nil : parts.joined(separator: " and ")
+    }
+    func missing(in set: SetEntry) -> String? { missing(weight: set.weight, amount: set.amount) }
     var isComplete: Bool { !sets.isEmpty && sets.allSatisfy(\.isDone) }
 }
 

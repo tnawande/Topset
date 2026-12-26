@@ -53,7 +53,7 @@ enum OverloadEngine {
         var action: Action
         /// Nil until there is some history to go on.
         var weight: Double?
-        /// Reps or seconds for each working set.
+        /// Reps or seconds for each working set. Zero until there is some history to go on.
         var amounts: [Int]
         /// Always filled in: why this is the target.
         var reason: String
@@ -61,6 +61,7 @@ enum OverloadEngine {
     }
 
     static let flatSessionLimit = 3
+    static let firstTime = "First time. Log what you do and targets start next session."
 
     // MARK: Estimated 1RM
 
@@ -99,14 +100,8 @@ enum OverloadEngine {
         let sessions = history.filter { !$0.sets.isEmpty }
         let count = max(1, setCount)
         guard let last = sessions.first else {
-            let unit = settings.kind == .timed ? "seconds" : "reps"
-            let reason = settings.kind == .bodyweight || settings.kind == .timed
-                ? "First time here. Aim for \(settings.low) \(unit) with good form."
-                : settings.kind == .assisted
-                ? "First time here. Set the assistance so you can do \(settings.low) reps with about 2 left."
-                : "First time here. Pick a weight you can do for \(settings.low) \(unit) with about 2 left."
-            return Target(action: .start, weight: settings.kind.allowsZeroWeight && settings.kind != .assisted ? 0 : nil,
-                          amounts: Array(repeating: settings.low, count: count), reason: reason)
+            // Nothing is known yet, so nothing is suggested. The first session sets the starting point.
+            return Target(action: .start, weight: nil, amounts: Array(repeating: 0, count: count), reason: firstTime)
         }
 
         let weight = workingWeight(last, kind: settings.kind)

@@ -1,0 +1,386 @@
+{
+  "bodyweightSetting" : 178.4,
+  "exercises" : [
+    {
+      "category" : "strength",
+      "equipment" : "barbell",
+      "high" : 8,
+      "imageNames" : [
+        "bench_0.heic"
+      ],
+      "increment" : 2.5,
+      "instructions" : [
+        "Lie back.",
+        "Press."
+      ],
+      "isCustom" : false,
+      "isFavourite" : true,
+      "isHidden" : false,
+      "key" : "Barbell_Bench_Press_-_Medium_Grip",
+      "kindRaw" : "weighted",
+      "low" : 5,
+      "name" : "Barbell Bench Press - Medium Grip",
+      "notes" : "",
+      "primaryRaw" : [
+        "chest"
+      ],
+      "restSeconds" : 210,
+      "secondaryRaw" : [
+        "triceps",
+        "frontDelts"
+      ],
+      "startingWeight" : 33.5
+    },
+    {
+      "category" : "strength",
+      "equipment" : "machine",
+      "high" : 12,
+      "imageNames" : [
+
+      ],
+      "increment" : 5,
+      "instructions" : [
+
+      ],
+      "isCustom" : true,
+      "isFavourite" : false,
+      "isHidden" : false,
+      "key" : "custom-0001",
+      "kindRaw" : "assisted",
+      "low" : 8,
+      "name" : "Iso Row ✊",
+      "notes" : "Seat 4, thumbless grip",
+      "plateLoaded" : true,
+      "primaryRaw" : [
+        "lats"
+      ],
+      "restSeconds" : 120,
+      "secondaryRaw" : [
+
+      ]
+    },
+    {
+      "category" : "stretching",
+      "equipment" : "other",
+      "high" : 12,
+      "imageNames" : [
+
+      ],
+      "increment" : 5,
+      "instructions" : [
+
+      ],
+      "isCustom" : true,
+      "isFavourite" : false,
+      "isHidden" : true,
+      "key" : "custom-0002",
+      "kindRaw" : "weighted",
+      "low" : 8,
+      "name" : "Deleted machine",
+      "notes" : "",
+      "primaryRaw" : [
+
+      ],
+      "restSeconds" : 120,
+      "secondaryRaw" : [
+
+      ]
+    }
+  ],
+  "exportedAt" : 800000000.125,
+  "format" : "topset-backup",
+  "templates" : [
+    {
+      "isRest" : false,
+      "items" : [
+        {
+          "exerciseKey" : "Barbell_Bench_Press_-_Medium_Grip",
+          "order" : 0,
+          "sets" : 4
+        },
+        {
+          "exerciseKey" : "custom-0001",
+          "order" : 1,
+          "sets" : 2
+        }
+      ],
+      "lastUsed" : 800000000.125,
+      "name" : "Push",
+      "order" : 0,
+      "uuid" : "FF9E3ECF-02FB-4DCC-8B5A-053DC5A4662D"
+    },
+    {
+      "isRest" : true,
+      "items" : [
+
+      ],
+      "name" : "Rest",
+      "order" : 1,
+      "uuid" : "0045D147-89D4-4328-925D-243054451E55"
+    }
+  ],
+  "version" : 1,
+  "workouts" : [
+    {
+      "bodyweight" : 178.4,
+      "endedAt" : 800003600.125,
+      "entries" : [
+        {
+          "deloadWeight" : 122.5,
+          "exerciseKey" : "Barbell_Bench_Press_-_Medium_Grip",
+          "exerciseName" : "Barbell Bench Press - Medium Grip",
+          "finishedAt" : 800003600.125,
+          "kindRaw" : "weighted",
+          "notes" : "Felt strong",
+          "order" : 0,
+          "plannedSets" : 3,
+          "plateauHigh" : 12,
+          "plateauLow" : 8,
+          "plateauSessions" : 3,
+          "sets" : [
+            {
+              "amount" : 9,
+              "completedAt" : 800000000.125,
+              "isDone" : true,
+              "order" : 0,
+              "typeRaw" : "warmup",
+              "uuid" : "19E76C6C-917A-4602-8879-8E2898466A5B",
+              "weight" : 65
+            },
+            {
+              "amount" : 8,
+              "completedAt" : 800000180.125,
+              "isDone" : true,
+              "order" : 1,
+              "typeRaw" : "normal",
+              "uuid" : "72BFBB6A-7FF9-4F0F-8374-3AFA9DDDCAA9",
+              "weight" : 137.5
+            },
+            {
+              "amount" : 7,
+              "completedAt" : 800000360.125,
+              "isDone" : true,
+              "order" : 2,
+              "repsLeft" : 1,
+              "typeRaw" : "failure",
+              "uuid" : "3534BB05-5626-45F9-9B0A-5980F0F1D917",
+              "weight" : 137.5
+            },
+            {
+              "amount" : 6,
+              "completedAt" : 800000540.125,
+              "isDone" : true,
+              "order" : 3,
+              "typeRaw" : "drop",
+              "uuid" : "FB372C9D-162D-4331-861C-197F98EA49F1",
+              "weight" : 137.5
+            }
+          ],
+          "targetAction" : "addReps",
+          "targetAmounts" : [
+            8,
+            7,
+            7
+          ],
+          "targetReason" : "Last time: 7, 7, 7 at 135 lb.",
+          "targetWeight" : 135,
+          "uuid" : "F4AA412E-1415-4934-8DC5-59516AFA2FB0"
+        },
+        {
+          "deloadWeight" : 122.5,
+          "exerciseKey" : "custom-0001",
+          "exerciseName" : "Iso Row ✊",
+          "finishedAt" : 800003600.125,
+          "kindRaw" : "assisted",
+          "notes" : "Felt strong",
+          "order" : 1,
+          "plannedSets" : 3,
+          "plateauHigh" : 12,
+          "plateauLow" : 8,
+          "plateauSessions" : 3,
+          "sets" : [
+            {
+              "amount" : 9,
+              "completedAt" : 800000000.125,
+              "isDone" : true,
+              "order" : 0,
+              "typeRaw" : "warmup",
+              "uuid" : "A8D833B4-FFE0-43B3-AD13-4D752DA1554C",
+              "weight" : 65
+            },
+            {
+              "amount" : 8,
+              "completedAt" : 800000180.125,
+              "isDone" : true,
+              "order" : 1,
+              "typeRaw" : "normal",
+              "uuid" : "B5316B47-1038-4AC6-A77D-3E2DBE4E0283",
+              "weight" : 137.5
+            },
+            {
+              "amount" : 7,
+              "completedAt" : 800000360.125,
+              "isDone" : true,
+              "order" : 2,
+              "repsLeft" : 1,
+              "typeRaw" : "failure",
+              "uuid" : "9F650EC6-F869-4D78-8C6A-D8E458BA5054",
+              "weight" : 137.5
+            },
+            {
+              "amount" : 6,
+              "completedAt" : 800000540.125,
+              "isDone" : true,
+              "order" : 3,
+              "typeRaw" : "drop",
+              "uuid" : "F05936DC-AA4C-4BB6-B8CC-759FCE00D525",
+              "weight" : 137.5
+            }
+          ],
+          "targetAction" : "addReps",
+          "targetAmounts" : [
+            8,
+            7,
+            7
+          ],
+          "targetReason" : "Last time: 7, 7, 7 at 135 lb.",
+          "targetWeight" : 135,
+          "uuid" : "D8098EE1-23C0-4D90-9BEE-61AA6D476366"
+        }
+      ],
+      "isRest" : false,
+      "name" : "Push",
+      "notes" : "Slept badly",
+      "startedAt" : 800000000.125,
+      "templateID" : "FF9E3ECF-02FB-4DCC-8B5A-053DC5A4662D",
+      "uuid" : "F5F14CD4-310D-4146-84F1-81785BD96474"
+    },
+    {
+      "bodyweight" : 178.4,
+      "entries" : [
+        {
+          "deloadWeight" : 122.5,
+          "exerciseKey" : "Barbell_Bench_Press_-_Medium_Grip",
+          "exerciseName" : "Barbell Bench Press - Medium Grip",
+          "kindRaw" : "weighted",
+          "notes" : "Felt strong",
+          "order" : 0,
+          "plannedSets" : 3,
+          "plateauHigh" : 12,
+          "plateauLow" : 8,
+          "plateauSessions" : 3,
+          "sets" : [
+            {
+              "amount" : 9,
+              "completedAt" : 800604800.125,
+              "isDone" : true,
+              "order" : 0,
+              "typeRaw" : "warmup",
+              "uuid" : "A40311FF-F0B8-45F7-9722-1335285B820D",
+              "weight" : 65
+            },
+            {
+              "amount" : 8,
+              "completedAt" : 800604980.125,
+              "isDone" : true,
+              "order" : 1,
+              "typeRaw" : "normal",
+              "uuid" : "A057CDD4-0B8B-4796-8F27-2474AC4A20CD",
+              "weight" : 137.5
+            },
+            {
+              "amount" : 7,
+              "isDone" : false,
+              "order" : 2,
+              "repsLeft" : 1,
+              "typeRaw" : "failure",
+              "uuid" : "E34B87C2-A95D-428B-9D37-584CBB0FB7A7",
+              "weight" : 137.5
+            },
+            {
+              "amount" : 6,
+              "isDone" : false,
+              "order" : 3,
+              "typeRaw" : "drop",
+              "uuid" : "CCCAE049-6AC1-4BA0-8328-9F0DAA3AB948",
+              "weight" : 137.5
+            }
+          ],
+          "targetAction" : "addReps",
+          "targetAmounts" : [
+            8,
+            7,
+            7
+          ],
+          "targetReason" : "Last time: 7, 7, 7 at 135 lb.",
+          "targetWeight" : 135,
+          "uuid" : "141744B8-2864-4ABF-8A7D-4506D31CA81B"
+        },
+        {
+          "deloadWeight" : 122.5,
+          "exerciseKey" : "custom-0001",
+          "exerciseName" : "Iso Row ✊",
+          "kindRaw" : "assisted",
+          "notes" : "Felt strong",
+          "order" : 1,
+          "plannedSets" : 3,
+          "plateauHigh" : 12,
+          "plateauLow" : 8,
+          "plateauSessions" : 3,
+          "sets" : [
+            {
+              "amount" : 9,
+              "completedAt" : 800604800.125,
+              "isDone" : true,
+              "order" : 0,
+              "typeRaw" : "warmup",
+              "uuid" : "4CF009DD-D9FB-4930-AFF0-0AE813412C19",
+              "weight" : 65
+            },
+            {
+              "amount" : 8,
+              "completedAt" : 800604980.125,
+              "isDone" : true,
+              "order" : 1,
+              "typeRaw" : "normal",
+              "uuid" : "9397D76C-2F1F-4BAA-A7DA-24CBC1605BC2",
+              "weight" : 137.5
+            },
+            {
+              "amount" : 7,
+              "isDone" : false,
+              "order" : 2,
+              "repsLeft" : 1,
+              "typeRaw" : "failure",
+              "uuid" : "2533190B-5F9B-40E3-A9F9-5C7C113E4E47",
+              "weight" : 137.5
+            },
+            {
+              "amount" : 6,
+              "isDone" : false,
+              "order" : 3,
+              "typeRaw" : "drop",
+              "uuid" : "863FC51F-211D-4657-93FE-35DFEAAA5D03",
+              "weight" : 137.5
+            }
+          ],
+          "targetAction" : "addReps",
+          "targetAmounts" : [
+            8,
+            7,
+            7
+          ],
+          "targetReason" : "Last time: 7, 7, 7 at 135 lb.",
+          "targetWeight" : 135,
+          "uuid" : "497CDCA6-F1D5-4DA4-B3DE-856A699FAF41"
+        }
+      ],
+      "isRest" : false,
+      "name" : "Push",
+      "notes" : "Slept badly",
+      "startedAt" : 800604800.125,
+      "templateID" : "FF9E3ECF-02FB-4DCC-8B5A-053DC5A4662D",
+      "uuid" : "2D6BC623-5E6F-4B8C-A19E-E649D3BE0B76"
+    }
+  ]
+}

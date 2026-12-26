@@ -22,6 +22,8 @@ struct ExerciseEditor: View {
     @State private var primary: Set<Muscle> = []
     @State private var secondary: Set<Muscle> = []
     @State private var notes = ""
+    @State private var plateLoaded: Bool?
+    @State private var startingWeight: Double?
     @State private var confirmDelete = false
     @State private var loaded = false
 
@@ -56,6 +58,10 @@ struct ExerciseEditor: View {
                     }
                 } header: { Text(kind == .timed ? "Time range" : "Rep range") } footer: {
                     Text("When every set reaches the top, Topset moves the weight and starts again at the bottom.")
+                }
+
+                if kind == .weighted {
+                    PlateSettings(name: name, equipment: equipment, plateLoaded: $plateLoaded, startingWeight: $startingWeight)
                 }
 
                 Section {
@@ -176,6 +182,7 @@ struct ExerciseEditor: View {
             name = exercise.name; equipment = exercise.equipment; kind = exercise.kind
             low = exercise.low; high = exercise.high; increment = exercise.increment; rest = exercise.restSeconds
             primary = Set(exercise.primary); secondary = Set(exercise.secondary); notes = exercise.notes
+            plateLoaded = exercise.plateLoaded; startingWeight = exercise.startingWeight
         } else {
             name = suggestedName
         }
@@ -200,6 +207,7 @@ struct ExerciseEditor: View {
         target.primary = target.primary.filter(primary.contains) + ordered(primary.subtracting(target.primary))
         target.secondary = target.secondary.filter(secondary.contains) + ordered(secondary.subtracting(target.secondary))
         target.notes = notes
+        (target.plateLoaded, target.startingWeight) = (plateLoaded, startingWeight)
         context.commit()
         library.reload(context)
         dismiss()

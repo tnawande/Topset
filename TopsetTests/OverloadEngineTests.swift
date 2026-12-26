@@ -41,12 +41,12 @@ struct EstimatedMaxTests {
 }
 
 struct DoubleProgressionTests {
-    @Test func firstSessionAsksForAWeight() {
+    @Test func firstSessionSuggestsNothing() {
         let target = next()
         #expect(target.action == .start)
         #expect(target.weight == nil)
-        #expect(target.amounts == [8, 8, 8])
-        #expect(!target.reason.isEmpty)
+        #expect(target.amounts == [0, 0, 0])
+        #expect(target.reason == "First time. Log what you do and targets start next session.")
     }
 
     @Test func addsOneRepToTheWeakestSet() {
