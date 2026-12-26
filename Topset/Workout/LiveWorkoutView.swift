@@ -103,7 +103,6 @@ struct LiveWorkoutView: View {
         .sensoryFeedback(.impact(weight: .heavy), trigger: logged)
         .sensoryFeedback(.success, trigger: finishedExercises)
         .sensoryFeedback(.selection, trigger: changed)
-        .sensoryFeedback(.success, trigger: rest.finishedCount)
         .warns(when: removing != nil)
     }
 

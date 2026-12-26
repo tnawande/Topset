@@ -79,7 +79,7 @@ final class RestAlerts: RestAlerting {
         }
     }
 
-    /// With Topset on screen a full alarm would only be in the way, so it becomes the normal sound.
+    /// With Topset on screen a full alarm would only be in the way, so it becomes the vibration.
     func aboutToEnd(_ state: RestState, in seconds: TimeInterval) {
         guard alarm.isReady, isInFront() else { return }
         enqueue { [alarm] in alarm.clear() }

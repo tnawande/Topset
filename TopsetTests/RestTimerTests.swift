@@ -1,6 +1,8 @@
+import AVFoundation
 import Foundation
 import SwiftData
 import Testing
+import UserNotifications
 @testable import Topset
 
 @MainActor private final class FakeAlerts: RestAlerting {
@@ -19,25 +21,28 @@ import Testing
     func settle() async {}
 }
 
+@MainActor private final class Buzzer { var count = 0, isInFront = true }
+
 @MainActor private final class Clock { var now = Date(timeIntervalSinceReferenceDate: 800_000_000.125) }
 
 @MainActor struct RestTimerTests {
     private let defaults: UserDefaults
-    private let alerts = FakeAlerts(), display = FakeDisplay(), clock = Clock()
+    private let alerts = FakeAlerts(), display = FakeDisplay(), clock = Clock(), buzzer = Buzzer()
     private let timer: RestTimer
     private let set = UUID()
 
     init() throws {
         let name = "rest-\(UUID().uuidString)"
         defaults = try #require(UserDefaults(suiteName: name))
-        timer = Self.make(defaults, alerts, display, clock)
+        timer = Self.make(defaults, alerts, display, clock, buzzer)
     }
 
-    private static func make(_ defaults: UserDefaults, _ alerts: FakeAlerts, _ display: FakeDisplay, _ clock: Clock) -> RestTimer {
-        RestTimer(defaults: defaults, alerts: alerts, display: display, now: { clock.now })
+    private static func make(_ defaults: UserDefaults, _ alerts: FakeAlerts, _ display: FakeDisplay, _ clock: Clock, _ buzzer: Buzzer) -> RestTimer {
+        RestTimer(defaults: defaults, alerts: alerts, display: display, isInFront: { buzzer.isInFront },
+                  buzz: { buzzer.count += 1 }, now: { clock.now })
     }
     /// A new timer on the same storage, as after the app was closed and opened again.
-    private func reopened() -> RestTimer { Self.make(defaults, alerts, display, clock) }
+    private func reopened() -> RestTimer { Self.make(defaults, alerts, display, clock, buzzer) }
     private func start(_ seconds: Int = 120) { timer.start(after: set, seconds: seconds, exercise: "Bench", detail: "Set 2 of 3, 135 × 8") }
     private var left: Int? { timer.state?.remaining(at: clock.now) }
 
@@ -99,7 +104,7 @@ import Testing
         start(60)
         clock.now += 90
         let again = reopened()
-        #expect(again.isOver && again.state != nil && again.finishedCount == 0)
+        #expect(again.isOver && again.state != nil && buzzer.count == 0)
         // Launched in the background, it leaves the Lock Screen alone. Only opening the app clears it.
         #expect(display.shown != nil)
         again.refresh()
@@ -141,11 +146,43 @@ import Testing
     }
 
     @Test func itBuzzesOnceWhenTheRestRunsOutInTheApp() async throws {
-        let live = RestTimer(defaults: defaults, alerts: alerts, display: display)
+        let live = RestTimer(defaults: defaults, alerts: alerts, display: display, buzz: { buzzer.count += 1 })
         live.start(after: set, seconds: 1, exercise: "", detail: "")
         try await Task.sleep(for: .seconds(1.4))
-        #expect(live.isOver && live.finishedCount == 1 && display.shown != nil)
+        #expect(live.isOver && buzzer.count == 1 && display.shown != nil)
+        // You were looking at it, so iOS has no second buzz left to give.
+        #expect(alerts.pending == nil)
     }
+
+    @Test func withThePhoneLockedTheAlertsAreLeftToIOS() async throws {
+        buzzer.isInFront = false
+        let live = RestTimer(defaults: defaults, alerts: alerts, display: display, isInFront: { buzzer.isInFront }, buzz: { buzzer.count += 1 })
+        live.start(after: set, seconds: 1, exercise: "", detail: "")
+        try await Task.sleep(for: .seconds(1.4))
+        #expect(live.isOver && buzzer.count == 0 && alerts.pending != nil)
+        // Opening the app calls off the second buzz.
+        live.refresh()
+        #expect(alerts.pending == nil)
+    }
+
+    /// iOS vibrates only for alerts with a sound, so the sound has to exist and has to be silent.
+    @Test func alertsVibrateWithoutASound() throws {
+        let state = RestState(setID: UUID(), exercise: "Bench", detail: "Set 2 of 3", startedAt: .now, endsAt: .now + 90)
+        let requests = RestNotifications.requests(for: state, in: 90)
+        let times = requests.compactMap { ($0.trigger as? UNTimeIntervalNotificationTrigger)?.timeInterval }
+        #expect(times == [90, 92, 98, 100])
+        #expect(Set(requests.map(\.identifier)).count == 4)
+        #expect(requests.allSatisfy { $0.content.sound == UNNotificationSound(named: UNNotificationSoundName(RestNotifications.silence)) })
+
+        let file = try AVAudioFile(forReading: #require(Bundle.main.url(forResource: RestNotifications.silence, withExtension: nil)))
+        #expect(Double(file.length) / file.fileFormat.sampleRate < 30)
+        let buffer = try #require(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
+        try file.read(into: buffer)
+        let samples = try #require(buffer.floatChannelData)
+        #expect(buffer.frameLength > 0 && (0..<Int(buffer.frameLength)).allSatisfy { samples[0][$0] == 0 })
+    }
+
+    @Test func theHapticPatternIsValid() throws { #expect(try RestHaptic.pattern().duration > 1) }
 
     /// The user's own rest time survives relaunches and is part of the backup.
     @Test func aChangedRestTimeIsKept() throws {
@@ -170,11 +207,11 @@ import Testing
         #expect(again.state == nil && !again.isOver && display.shown == nil)
     }
 
-    @Test func wakingUpAfterTheEndMakesNoLateSound() async throws {
+    @Test func wakingUpAfterTheEndMakesNoLateBuzz() async throws {
         start(1)
         clock.now += 30
         try await Task.sleep(for: .milliseconds(200))
-        #expect(alerts.warnings == 0 && timer.isOver && timer.finishedCount == 0)
+        #expect(alerts.warnings == 0 && timer.isOver && buzzer.count == 0)
     }
 
     @Test func theRunningRestFollowsAChangedAlarmSetting() {
@@ -253,7 +290,7 @@ import Testing
         #expect(alarm.ringsFor == nil && notification.pending == nil)
     }
 
-    @Test func withTheAppOnScreenItEndsWithTheShortSound() async {
+    @Test func withTheAppOnScreenTheAlarmStaysQuiet() async {
         let front = alerts(inFront: true)
         front.schedule(state, in: 90)
         front.aboutToEnd(state, in: 1)

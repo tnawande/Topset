@@ -10,9 +10,9 @@ enum AlertProblem: Equatable, Sendable {
         switch self {
         case .off: "Notifications are off, so nothing tells you when a rest ends."
         case .notOnLockScreen: "Rest alerts won't show on your Lock Screen."
-        case .noSound: "Rest alerts are silent. Turn on Sounds."
+        case .noSound: "Sounds are off for Topset, which stops the vibration too. Turn Sounds on: the alert itself stays silent."
         case .inSummary: "iOS holds rest alerts for your scheduled summary, so they come late."
-        case .alarmsOff: "Alarms are off for Topset, so rests end with a normal alert."
+        case .alarmsOff: "Alarms are off for Topset, so rests end with a vibration."
         }
     }
 
@@ -97,22 +97,22 @@ struct RestSection: View {
 
     var body: some View {
         Section {
-            if RestAlarm.isSupported {
-                Toggle("Ring like an alarm", isOn: $wantsAlarm).tint(Color.plate)
-            }
-            Button(rest.isTesting ? "Lock your phone now" : "Test the alert in 10 seconds", systemImage: "bell") {
+            Button(rest.isTesting ? "Lock your phone now" : "Test the alert in 10 seconds", systemImage: "iphone.radiowaves.left.and.right") {
                 Task {
                     await RestNotifications.requestPermission()
                     rest.startTest()
                 }
             }
             .disabled(rest.state != nil)
+            NavigationLink("If you don't feel it") { VibrationHelp() }
+            if RestAlarm.isSupported {
+                Toggle("Ring like an alarm", isOn: $wantsAlarm).tint(Color.plate)
+            }
         } header: { Text("Rest timer") } footer: {
             VStack(alignment: .leading, spacing: 0) {
                 AlertWarning(gap: 12)
-                Text(RestAlarm.isSupported
-                    ? "A Focus or silent mode can mute the normal alert. The alarm rings through both until you stop it. While Topset is on screen you only get the short sound."
-                    : "A Focus can mute this alert. To let it through, open Settings, Focus, and add Topset to the allowed apps.")
+                Text("A rest ends with vibration only: a double buzz, and another 8 seconds later if you haven't opened Topset."
+                     + (RestAlarm.isSupported ? " The alarm makes noise instead, and gets through a Focus and silent mode." : ""))
             }
         }
         .onChange(of: wantsAlarm) {
@@ -126,5 +126,49 @@ struct RestSection: View {
             Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
             Button("Not now", role: .cancel) {}
         } message: { Text("Allow Alarms in Settings, then turn this on again.") }
+    }
+}
+
+/// The phone settings that can stop the vibration. Apps can't read these, except the last one, which Topset warns about.
+struct VibrationHelp: View {
+    @Environment(\.openURL) private var openURL
+    private static let checks: [(title: String, path: String, detail: String)] = [
+        ("Haptics", "Settings > Sounds & Haptics > Haptics",
+         "Choose Always Play. The other choices stop the vibration when silent mode is on, when it's off, or always."),
+        ("Focus", "Settings > Focus > your Focus > Apps",
+         "A Focus holds back the alert, vibration included. Add Topset to the allowed apps."),
+        ("Vibration", "Settings > Accessibility > Touch > Vibration",
+         "This has to be on. Off stops every vibration on the phone."),
+        ("Apple Watch", "If you wear one",
+         "While your iPhone is locked, alerts go to the watch instead of the phone."),
+        ("Topset's own alerts", "Settings > Apps > Topset > Notifications",
+         "Allow Notifications, Lock Screen and Sounds have to be on. iOS only vibrates for alerts that have a sound, so Topset's sound is a silent file."),
+    ]
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(Self.checks, id: \.title) { check in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(check.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.ink)
+                        Text(check.path).font(.system(size: 14, weight: .medium)).foregroundStyle(Color.plateText)
+                        Text(check.detail).font(.system(size: 15)).foregroundStyle(Color.ink.opacity(0.85))
+                    }
+                    .padding(.vertical, 4)
+                    .accessibilityElement(children: .combine)
+                }
+            } footer: {
+                Text("iOS decides how hard an alert buzzes, and Topset can't make a single one stronger. That's why it buzzes more than once.")
+            }
+            Section {
+                Button("Open Topset's notification settings") {
+                    if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+                }
+            }
+        }
+        .scrollContentBackground(.hidden)
+        .background(Color.ground)
+        .navigationTitle("If you don't feel it")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }

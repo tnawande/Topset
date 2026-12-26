@@ -25,7 +25,9 @@ Barbells start at 45 lb and Smith machines at 35. Any exercise can have its own 
 
 Logging a set starts the rest set for that exercise (change it from the exercise's ••• menu). The app saves the time the rest ends, not a running count, so it stays right if the app is closed. iOS holds the alert and draws the Lock Screen countdown, so both work when the app isn't running. No push server or paid developer account is needed.
 
-A Focus can mute that alert. On iOS 26.1 and later, Settings has "Ring like an alarm", off by default: the rest then ends with a system alarm (AlarmKit), which Apple lets through a Focus and silent mode and which also works with a free account. Time Sensitive notifications would do something similar, but Apple reserves them for paid accounts. Topset warns you on the Today screen and during a rest if notifications are switched off, silenced or held for a summary.
+The alert only vibrates. iOS has no such option for apps, but it does vibrate for any alert with a sound, so Topset's sound is a silent file. One alert is one short buzz of a fixed strength, so Topset sends two, and two more 8 seconds later unless you open the app first. With the app open it plays a haptic pattern instead. Settings lists the phone settings that can stop the vibration.
+
+A Focus can hold back that alert. On iOS 26.1 and later, Settings has "Ring like an alarm", off by default: the rest then ends with a system alarm (AlarmKit), which makes noise, gets through a Focus and silent mode, and works with a free account. Time Sensitive notifications would also get through, but Apple reserves them for paid accounts.
 
 ## Changing the data model
 

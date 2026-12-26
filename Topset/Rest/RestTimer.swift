@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import UIKit
 
-/// Sounds the end of a rest, also when the phone is locked.
+/// Makes the end of a rest felt, also when the phone is locked.
 @MainActor protocol RestAlerting {
     func schedule(_ state: RestState, in seconds: TimeInterval)
     /// Called just before the end while the app is running.
@@ -33,27 +33,30 @@ extension RestAlerting {
 final class RestTimer {
     static let shared = RestTimer(
         defaults: .standard,
-        alerts: RestAlerts(notification: RestNotifications(), alarm: RestAlarm(),
-                           isInFront: { UIApplication.shared.applicationState == .active }),
-        display: RestLiveActivity())
+        alerts: RestAlerts(notification: RestNotifications(), alarm: RestAlarm(), isInFront: { isAppInFront }),
+        display: RestLiveActivity(), isInFront: { isAppInFront }, buzz: { RestHaptic.shared.play() })
+    static var isAppInFront: Bool { UIApplication.shared.applicationState == .active }
     static let longest: TimeInterval = 3600
     /// "Rest done" disappears after this long.
     static let lingering: TimeInterval = 600
 
     private(set) var state: RestState?
     private(set) var isOver = false
-    /// Goes up when a rest runs out while the app is open.
-    private(set) var finishedCount = 0
 
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private let alerts: RestAlerting
     @ObservationIgnored private let display: RestDisplaying
+    @ObservationIgnored private let isInFront: () -> Bool
+    /// Called when a rest runs out while the app is open. Otherwise iOS gives the alert.
+    @ObservationIgnored private let buzz: () -> Void
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private var ending: Task<Void, Never>?
     private static let key = "restState"
 
-    init(defaults: UserDefaults, alerts: RestAlerting, display: RestDisplaying, now: @escaping () -> Date = { .now }) {
-        (self.defaults, self.alerts, self.display, self.now) = (defaults, alerts, display, now)
+    init(defaults: UserDefaults, alerts: RestAlerting, display: RestDisplaying, isInFront: @escaping () -> Bool = { true },
+         buzz: @escaping () -> Void = {}, now: @escaping () -> Date = { .now }) {
+        (self.defaults, self.alerts, self.display) = (defaults, alerts, display)
+        (self.isInFront, self.buzz, self.now) = (isInFront, buzz, now)
         state = defaults.data(forKey: Self.key).flatMap { try? JSONDecoder().decode(RestState.self, from: $0) }
         // Nothing else yet: iOS can also launch the app in the background, for a Lock Screen button.
         isOver = state?.isOver(at: now()) ?? false
@@ -151,8 +154,11 @@ final class RestTimer {
             guard !Task.isCancelled, self.state == state else { return }
             isOver = state.isOver(at: now())
             // Coming back to the app much later shouldn't buzz.
-            if isOver && now().timeIntervalSince(state.endsAt) < 2 { finishedCount += 1 }
-            if isOver && isTesting && UIApplication.shared.applicationState == .active { skip() }
+            guard isOver, isInFront(), now().timeIntervalSince(state.endsAt) < 2 else { return }
+            // You've seen it, so no second buzz later.
+            alerts.cancel()
+            buzz()
+            if isTesting { skip() }
         }
     }
 }
