@@ -93,7 +93,7 @@ Some choices worth knowing:
 
 ## Tests
 
-178 tests, run with ⌘U in Xcode or:
+183 tests, run with ⌘U in Xcode or:
 
 ```bash
 xcodebuild test -project Topset.xcodeproj -scheme Topset -destination 'platform=iOS Simulator,name=iPhone 17'
