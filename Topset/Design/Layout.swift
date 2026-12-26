@@ -213,3 +213,15 @@ extension View {
         padding(20).padding(.top, Space.medium).frame(maxWidth: .infinity, alignment: .topLeading)
     }
 }
+
+extension View {
+    /// For buttons that stay at the bottom while a page scrolls behind them: the page fades out instead of being cut off.
+    func fadesOut(into color: Color) -> some View {
+        background {
+            color.ignoresSafeArea().overlay(alignment: .top) {
+                LinearGradient(colors: [color.opacity(0), color], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 24).offset(y: -24).allowsHitTesting(false)
+            }
+        }
+    }
+}

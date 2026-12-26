@@ -148,13 +148,7 @@ struct LiveWorkoutView: View {
         }
         .padding(.horizontal, Space.medium)
         .padding(.vertical, Space.small)
-        .background {
-            // Fades the cards out instead of cutting them off.
-            Color.ground.ignoresSafeArea().overlay(alignment: .top) {
-                LinearGradient(colors: [Color.ground.opacity(0), Color.ground], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 24).offset(y: -24).allowsHitTesting(false)
-            }
-        }
+        .fadesOut(into: .ground)
     }
 
     private func position(of set: SetEntry, in entry: WorkoutEntry) -> String {

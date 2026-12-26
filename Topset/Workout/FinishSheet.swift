@@ -6,6 +6,7 @@ struct FinishSheet: View {
     let close: (LiveWorkoutView.Ending) -> Void
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var updateTemplate = false
     @State private var confirmDiscard = false
 
@@ -45,21 +46,27 @@ struct FinishSheet: View {
                 } else {
                     Text("Log a set first, or discard this workout.").foregroundStyle(Color.dim)
                 }
-                VStack(spacing: Space.small) {
-                    if done > 0 { Button("Finish workout") { end(.finish(updateTemplate: updateTemplate)) }.buttonStyle(.plate) }
-                    Button("Keep going") { dismiss() }.buttonStyle(.quiet)
-                    Button("Discard workout", role: .destructive) { confirmDiscard = true }
-                        .buttonStyle(.text)
-                        .frame(maxWidth: .infinity)
-                        .confirmationDialog("Discard this workout?", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                            Button(done > 0 ? "Discard \(Format.count(done, "logged set"))" : "Discard workout", role: .destructive) { end(.discard) }
-                        } message: { Text("This can't be undone.") }
-                }
-                .padding(.top, Space.small)
+                Button("Discard workout", role: .destructive) { confirmDiscard = true }
+                    .buttonStyle(.text)
+                    .frame(maxWidth: .infinity)
+                    .confirmationDialog("Discard this workout?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                        Button(done > 0 ? "Discard \(Format.count(done, "logged set"))" : "Discard workout", role: .destructive) { end(.discard) }
+                    } message: { Text("This can't be undone.") }
             }
             .sheetPadding()
         }
+        // Outside the scrolling part, so Finish is on screen however long the list is.
+        .safeAreaInset(edge: .bottom) {
+            AdaptiveStack {
+                Button("Keep going") { dismiss() }.buttonStyle(.quiet(height: 58)).frame(maxWidth: done > 0 && !textSize.isAccessibilitySize ? 128 : nil)
+                if done > 0 { Button("Finish workout") { end(.finish(updateTemplate: updateTemplate)) }.buttonStyle(.plate) }
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, Space.small)
+            .fadesOut(into: .surface)
+        }
         .scrollBounceBehavior(.basedOnSize)
+        .scrollIndicatorsFlash(onAppear: true)
         .background(Color.surface)
         .warns(when: confirmDiscard)
         .presentationDetents([.medium, .large])

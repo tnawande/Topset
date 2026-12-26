@@ -28,13 +28,14 @@ struct PlateButtonStyle: ButtonStyle {
 }
 
 struct QuietButtonStyle: ButtonStyle {
+    var height: CGFloat = 50
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.strong)
             .foregroundStyle(configuration.role == .destructive ? Color.danger : Color.ink)
             .multilineTextAlignment(.center)
             .padding(.horizontal, Space.small).padding(.vertical, Space.tight)
-            .frame(maxWidth: .infinity, minHeight: 50)
+            .frame(maxWidth: .infinity, minHeight: height)
             .background(Color.raised, in: .rect(cornerRadius: Radius.control))
             .modifier(PressEffect(isPressed: configuration.isPressed))
     }
@@ -68,6 +69,7 @@ struct TileButtonStyle: ButtonStyle {
 
 extension ButtonStyle where Self == PlateButtonStyle { static var plate: PlateButtonStyle { .init() } }
 extension ButtonStyle where Self == QuietButtonStyle { static var quiet: QuietButtonStyle { .init() } }
+extension ButtonStyle where Self == QuietButtonStyle { static func quiet(height: CGFloat) -> QuietButtonStyle { .init(height: height) } }
 extension ButtonStyle where Self == TextButtonStyle { static var text: TextButtonStyle { .init() } }
 extension ButtonStyle where Self == TileButtonStyle {
     static func tile(isOn: Bool = false, height: CGFloat = 48) -> TileButtonStyle { .init(isOn: isOn, height: height) }
