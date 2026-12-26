@@ -18,7 +18,7 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $place) {
             Tab("Today", systemImage: "figure.strengthtraining.traditional", value: .today) {
-                NavigationStack { TodayView { showingWorkout = true } }
+                NavigationStack { TodayView(isWorkoutOpen: showingWorkout) { showingWorkout = true } }
             }
             Tab("History", systemImage: "calendar", value: .history) { HistoryView(path: $historyPath) }
             Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: .progress) { ProgressTab() }

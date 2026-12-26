@@ -2,17 +2,21 @@ import SwiftData
 import SwiftUI
 
 struct TodayView: View {
+    let isWorkoutOpen: Bool
     let openWorkout: () -> Void
     @Environment(\.modelContext) private var context
     @Query(sort: \WorkoutTemplate.order) private var templates: [WorkoutTemplate]
     @Query(filter: #Predicate<Workout> { $0.endedAt == nil }) private var active: [Workout]
     @AppStorage("bodyweight") private var bodyweight = 0.0
     @State private var chosen: UUID?
+    /// The workout just started here. Today keeps its look until that closes, so nothing changes behind it as it slides up.
+    @State private var opening: UUID?
     @State private var restLogged = 0
     @State private var started = 0
     @State private var settings = false
     private let clock = DayClock.shared
 
+    private var inProgress: Workout? { active.first { $0.uuid != opening } }
     private var selected: WorkoutTemplate? { templates.first { $0.uuid == chosen } ?? upNext }
 
     /// The day after the one you did last, wrapping round.
@@ -26,7 +30,7 @@ struct TodayView: View {
         ScrollView {
             AlertWarning(gap: Space.edge)
             VStack(alignment: .leading, spacing: Space.section) {
-                if let workout = active.first { resume(workout) } else if let selected { hero(selected) }
+                if let inProgress { resume(inProgress) } else if let selected { hero(selected) }
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {
                         SectionTitle("Your days")
@@ -34,13 +38,8 @@ struct TodayView: View {
                     }
                     ForEach(templates, id: \.uuid) { dayRow($0) }
                 }
-                if active.isEmpty {
-                    Button("Start an empty workout") {
-                        WorkoutFlow(context: context).start(nil, bodyweight: bodyweight > 0 ? bodyweight : nil)
-                        started += 1
-                        openWorkout()
-                    }
-                    .buttonStyle(.quiet)
+                if inProgress == nil {
+                    Button("Start an empty workout") { start(nil) }.buttonStyle(.quiet)
                 }
             }
         }
@@ -50,9 +49,18 @@ struct TodayView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("Settings", systemImage: "gearshape") { settings = true } }
         .sheet(isPresented: $settings) { SettingsView() }
+        .onChange(of: isWorkoutOpen) { _, isOpen in
+            if !isOpen { (opening, chosen) = (nil, nil) }
+        }
         .sensoryFeedback(.success, trigger: restLogged)
         .sensoryFeedback(.selection, trigger: chosen) { _, new in new != nil }
         .sensoryFeedback(.impact(weight: .medium), trigger: started)
+    }
+
+    private func start(_ template: WorkoutTemplate?) {
+        opening = WorkoutFlow(context: context).start(template, bodyweight: bodyweight > 0 ? bodyweight : nil).uuid
+        started += 1
+        openWorkout()
     }
 
     private func hero(_ template: WorkoutTemplate) -> some View {
@@ -79,13 +87,7 @@ struct TodayView: View {
                         }
                     }
                 }
-                Button("Start workout") {
-                    WorkoutFlow(context: context).start(template, bodyweight: bodyweight > 0 ? bodyweight : nil)
-                    chosen = nil
-                    started += 1
-                    openWorkout()
-                }
-                .buttonStyle(.plate)
+                Button("Start workout") { start(template) }.buttonStyle(.plate)
             }
         }
     }
@@ -109,7 +111,7 @@ struct TodayView: View {
     }
 
     private func dayRow(_ template: WorkoutTemplate) -> some View {
-        let isSelected = active.isEmpty && template === selected
+        let isSelected = inProgress == nil && template === selected
         return Button { chosen = template.uuid } label: {
             HStack(spacing: Space.medium) {
                 Plate(isLoaded: isSelected)
@@ -120,7 +122,7 @@ struct TodayView: View {
             .ruledRow()
         }
         .buttonStyle(.plain)
-        .disabled(!active.isEmpty)
+        .disabled(inProgress != nil)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }
