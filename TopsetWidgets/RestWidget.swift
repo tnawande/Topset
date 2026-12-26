@@ -17,7 +17,7 @@ struct RestWidget: Widget {
                 .activitySystemActionForegroundColor(Color.plate)
         } dynamicIsland: { context in
             DynamicIsland {
-                DynamicIslandExpandedRegion(.bottom) { LockScreenRest(state: context.state, isOver: context.isStale) }
+                DynamicIslandExpandedRegion(.bottom) { LockScreenRest(state: context.state, isOver: context.isStale, isCompact: true) }
             } compactLeading: {
                 Image(systemName: "timer").foregroundStyle(Color.plate)
             } compactTrailing: {
@@ -47,25 +47,30 @@ private struct Countdown: View {
 private struct LockScreenRest: View {
     let state: RestState
     let isOver: Bool
+    /// The Dynamic Island has less height, so there it goes without the bar.
+    var isCompact = false
 
     var body: some View {
-        VStack(spacing: Space.medium) {
+        // iOS cuts off anything taller than 160 points, so two lines of name leave little room to spare.
+        VStack(spacing: Space.small) {
             HStack(alignment: .center, spacing: Space.medium) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(state.exercise).font(.strong).foregroundStyle(Color.ink)
-                    if !state.detail.isEmpty { Text(state.detail).font(.subheadline).foregroundStyle(Color.dim) }
+                VStack(alignment: .leading, spacing: 0) {
+                    RestName(name: state.exercise, isCompact: isCompact)
+                    if !state.detail.isEmpty { Text(state.detail).font(isCompact ? .footnote : .subheadline).foregroundStyle(Color.dim).lineLimit(1) }
                 }
-                .lineLimit(1)
-                Spacer(minLength: 0)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 if isOver {
                     Text("Rest done").font(.heading).foregroundStyle(Color.plate)
                 } else {
-                    Countdown(state: state, isOver: false).numeral(.large).foregroundStyle(Color.plate).frame(width: 100, alignment: .trailing)
+                    Countdown(state: state, isOver: false).numeral(.large).foregroundStyle(Color.plate)
+                        .lineLimit(1).minimumScaleFactor(0.7).frame(width: 84, alignment: .trailing)
                 }
             }
             if !isOver {
-                ProgressView(timerInterval: state.startedAt...max(state.startedAt, state.endsAt), countsDown: true) {} currentValueLabel: {}
-                    .tint(Color.plate)
+                if !isCompact {
+                    ProgressView(timerInterval: state.startedAt...max(state.startedAt, state.endsAt), countsDown: true) {} currentValueLabel: {}
+                        .tint(Color.plate)
+                }
                 HStack(spacing: Space.small) {
                     Button(intent: AdjustRestIntent(seconds: -15)) { label("−15s") }
                     Button(intent: AdjustRestIntent(seconds: 15)) { label("+15s") }
@@ -78,7 +83,7 @@ private struct LockScreenRest: View {
 
     private func label(_ text: String) -> some View {
         Text(text).font(.strong).foregroundStyle(Color.ink)
-            .frame(maxWidth: .infinity, minHeight: 40)
+            .frame(maxWidth: .infinity, minHeight: isCompact ? 34 : 40)
             .background(Color.raised, in: .rect(cornerRadius: Radius.control))
     }
 }
