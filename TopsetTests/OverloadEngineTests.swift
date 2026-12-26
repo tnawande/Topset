@@ -309,3 +309,30 @@ struct ExerciseKindTests {
         }
     }
 }
+
+/// The worked example in the README. If this fails, the README needs the new wording too.
+struct ReadmeExampleTests {
+    private let bench = settings(.weighted, 5, 8)
+
+    @Test func moreReps() {
+        let target = next(session(185, 8, 7, 6), with: bench)
+        #expect(target.weight == 185)
+        #expect(target.amounts == [8, 7, 7])
+        #expect(target.reason == "Last time: 8, 7, 6 at 185 lb. Get one more rep on set 3. When all sets reach 8 reps, the weight goes up.")
+    }
+
+    @Test func moreWeight() {
+        let target = next(session(185, 8, 8, 8), with: bench)
+        #expect(target.weight == 190)
+        #expect(target.amounts == [5, 5, 5])
+        #expect(target.reason == "All 3 sets hit 8 reps at 185 lb, so add 5 lb and start again at 5 reps.")
+    }
+
+    @Test func doubleJump() {
+        let target = next(session(185, 8, 8, 8, left: 3), with: bench)
+        #expect(target.weight == 195)
+        #expect(target.amounts == [5, 5, 5])
+        #expect(target.reason == "All 3 sets hit 8 reps at 185 lb with 3 or more left. Your estimated 1RM of 234 lb "
+            + "predicts about 6 reps at 195 lb, so take a double jump.")
+    }
+}
