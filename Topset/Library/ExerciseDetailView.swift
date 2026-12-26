@@ -16,6 +16,8 @@ struct ExerciseDetailView: View {
         }
     }
 
+    private var hasHistory: Bool { !WorkoutFlow(context: context).history(key, limit: 5).isEmpty }
+
     private func content(_ exercise: Exercise) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -30,6 +32,17 @@ struct ExerciseDetailView: View {
                     }
                 }
                 settings(exercise)
+                if hasHistory {
+                    NavigationLink { LiftProgressView(key: key) } label: {
+                        HStack {
+                            Label("Your progress", systemImage: "chart.line.uptrend.xyaxis")
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.dim)
+                        }
+                        .padding(.horizontal, 16)
+                    }
+                    .buttonStyle(QuietButtonStyle())
+                }
                 if !exercise.notes.isEmpty {
                     PinnedNote(text: exercise.notes)
                 }

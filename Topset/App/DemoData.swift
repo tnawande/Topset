@@ -2,7 +2,7 @@
 import Foundation
 import SwiftData
 
-/// Made-up history for screenshots and manual testing. Launch with `-demo`.
+/// Made-up history for screenshots and manual testing. Launch with `-demo`, and `-sessions 2` for fewer than five.
 /// It lives in memory only and is not compiled into release builds.
 @MainActor
 enum DemoData {
@@ -19,7 +19,8 @@ enum DemoData {
             ("Plank", [(0, [40, 35]), (0, [45, 40]), (0, [45, 45]), (0, [50, 45]), (0, [55, 50])], nil),
         ]
         context.exercise(history[0].key)?.notes = "Bench pins at 6. Pinkies on the rings, elbows tucked."
-        for week in 0..<5 {
+        let count = UserDefaults.standard.integer(forKey: "sessions")
+        for week in (count > 0 ? max(0, 5 - count) : 0)..<5 {
             let day = Workout(name: "Demo")
             day.bodyweight = 178
             context.insert(day)

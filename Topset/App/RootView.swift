@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct RootView: View {
-    private enum Place { case today, history, exercises }
+    private enum Place { case today, history, progress, exercises }
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Workout> { $0.endedAt == nil }, sort: \Workout.startedAt, order: .reverse)
     private var active: [Workout]
@@ -21,6 +21,7 @@ struct RootView: View {
                 NavigationStack { TodayView { showingWorkout = true } }
             }
             Tab("History", systemImage: "calendar", value: .history) { HistoryView(path: $historyPath) }
+            Tab("Progress", systemImage: "chart.line.uptrend.xyaxis", value: .progress) { ProgressTab() }
             Tab("Exercises", systemImage: "list.bullet", value: .exercises) {
                 NavigationStack { ExerciseListView() }
             }

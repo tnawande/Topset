@@ -12,6 +12,7 @@ struct BackupSection: View {
     @State private var document: BackupDocument?
     @State private var exporting = false
     @State private var importing = false
+    @State private var exportingCSV = false
     @State private var pending: Backup?
     @State private var message: (title: String, detail: String)?
     @State private var canUndo = false
@@ -44,6 +45,7 @@ struct BackupSection: View {
             Button("Restore from a backup", systemImage: "square.and.arrow.down") { importing = true }
                 .disabled(!active.isEmpty)
                 .fileImporter(isPresented: $importing, allowedContentTypes: [.json], onCompletion: read)
+            Button("Export sets as CSV", systemImage: "tablecells") { exportingCSV = true }.exportsCSV(when: $exportingCSV)
             if canUndo {
                 Button("Undo last restore", systemImage: "arrow.uturn.backward", action: undo).disabled(!active.isEmpty)
             }
@@ -56,7 +58,7 @@ struct BackupSection: View {
         if !active.isEmpty { return "Finish or discard your current workout before restoring." }
         let last = lastExport == 0 ? "You haven't exported yet."
             : "Last export: \(Date(timeIntervalSinceReferenceDate: lastExport).formatted(date: .abbreviated, time: .shortened))."
-        return "\(last) Your data lives only on this iPhone, and deleting the app deletes it."
+        return "\(last) Your data lives only on this iPhone, and deleting the app deletes it. A CSV is for spreadsheets. Only a backup can be restored."
     }
 
     private func count(_ value: Int, _ noun: String) -> String { "\(value) \(noun)\(value == 1 ? "" : "s")" }
