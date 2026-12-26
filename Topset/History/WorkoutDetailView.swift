@@ -84,7 +84,8 @@ struct WorkoutDetailView: View {
                         }
                     } message: {
                         Text(workout.isRest ? "This can't be undone."
-                            : "\(Format.count(workout.entries.reduce(0) { $0 + $1.sets.count }, "set")) will be gone for good. Your targets and PRs are worked out again without them.")
+                            : "\(Format.count(workout.entries.reduce(0) { $0 + $1.sets.count }, "set")) will be gone for good. "
+                                + "Your targets and PRs are worked out again without them.")
                     }
             }
         }

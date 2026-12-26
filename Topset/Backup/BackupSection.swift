@@ -37,7 +37,7 @@ struct BackupSection: View {
                     Button("Cancel", role: .cancel) {}
                 } message: { backup in
                     Text("Backup from \(backup.exportedAt.formatted(date: .abbreviated, time: .shortened)): "
-                        + "\(count(backup.workouts.count, "workout")), \(count(backup.setCount, "set")). You can undo this afterwards.")
+                        + "\(Format.count(backup.workouts.count, "workout")), \(Format.count(backup.setCount, "set")). You can undo this afterwards.")
                 }
                 .alert(message?.title ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                     Button("OK", role: .cancel) {}
@@ -60,8 +60,6 @@ struct BackupSection: View {
             : "Last export: \(Date(timeIntervalSinceReferenceDate: lastExport).formatted(date: .abbreviated, time: .shortened))."
         return "\(last) Your data lives only on this iPhone, and deleting the app deletes it. A CSV is for spreadsheets. Only a backup can be restored."
     }
-
-    private func count(_ value: Int, _ noun: String) -> String { "\(value) \(noun)\(value == 1 ? "" : "s")" }
 
     private func export() {
         do {
@@ -94,7 +92,7 @@ struct BackupSection: View {
         bodyweight = backup.bodyweightSetting
         library.reload(context)
         canUndo = store.undoBackup != nil
-        message = (title, "You have \(count(backup.workouts.count, "workout")) and \(count(backup.setCount, "set")).")
+        message = (title, "You have \(Format.count(backup.workouts.count, "workout")) and \(Format.count(backup.setCount, "set")).")
     }
 }
 

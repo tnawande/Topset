@@ -116,7 +116,7 @@ private struct TemplateItemRow: View {
             }
         }
         .frame(minHeight: 48)
-        .accessibilityLabel("\(name), \(item.sets) \(item.sets == 1 ? "set" : "sets")")
+        .accessibilityLabel("\(name), \(Format.count(item.sets, "set"))")
         .onChange(of: item.sets) { context.commit() }
     }
 }

@@ -64,7 +64,7 @@ struct ProgressStore {
         for key in order { exercises[key] = context.exercise(key) }
 
         let lifts = order.compactMap { lift($0, entries: entries[$0]!.reversed(), exercise: exercises[$0]) }
-        return Snapshot(lifts: lifts, records: news(lifts), weeks: weeks(workouts, exercises, now: now, calendar: calendar))
+        return Snapshot(lifts: lifts, records: newRecords(lifts), weeks: weeks(workouts, exercises, now: now, calendar: calendar))
     }
 
     func lift(_ key: String) -> Lift? {
@@ -102,7 +102,7 @@ struct ProgressStore {
                     sessionRecords: Dictionary(bySession, uniquingKeysWith: { first, _ in first }), plateau: plateau)
     }
 
-    private func news(_ lifts: [Lift]) -> [NewRecord] {
+    private func newRecords(_ lifts: [Lift]) -> [NewRecord] {
         var found: [NewRecord] = []
         for lift in lifts where !lift.records.isEmpty {
             for entry in WorkoutFlow(context: context).history(lift.key, limit: 200) {

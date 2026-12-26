@@ -86,6 +86,12 @@ final class WorkoutEntry {
     }
     func missing(in set: SetEntry) -> String? { missing(weight: set.weight, amount: set.amount) }
     var isComplete: Bool { !sets.isEmpty && sets.allSatisfy(\.isDone) }
+    /// The working sets done so far, e.g. "185 × 6, 185 × 5, drop 145 × 8".
+    var loggedText: String {
+        workingSets.filter(\.isDone).map {
+            ($0.type == .drop ? "drop " : "") + Format.set(weight: $0.weight, amount: $0.amount, kind: kind)
+        }.joined(separator: ", ")
+    }
 }
 
 @Model

@@ -242,9 +242,10 @@ struct WorkoutFlow {
         let set: SetEntry
         switch type {
         case .warmup:
+            // Half the working weight. Less help on an assisted machine would be harder, so that stays the same.
             let base = straight.first?.weight ?? 0
-            let half = share(0.5, of: base)
-            set = SetEntry(order: 0, weight: entry.kind == .assisted ? base : half, amount: straight.first?.amount == 0 ? 0 : entry.kind == .timed ? 15 : 8, type: .warmup)
+            let amount = straight.first?.amount == 0 ? 0 : entry.kind == .timed ? 15 : 8
+            set = SetEntry(order: 0, weight: entry.kind == .assisted ? base : share(0.5, of: base), amount: amount, type: .warmup)
             sets.insert(set, at: sets.lastIndex { $0.type == .warmup }.map { $0 + 1 } ?? 0)
         case .drop:
             // About 20% off the set before it. On an assisted machine that means 20% more help.
@@ -296,7 +297,7 @@ struct WorkoutFlow {
         workout.sortedEntries.map { ($0.exerciseKey, max(1, $0.targetSets.count)) }
     }
 
-    func saveLayout(of workout: Workout, to template: WorkoutTemplate) {
+    private func saveLayout(of workout: Workout, to template: WorkoutTemplate) {
         let old = template.items
         template.items = []
         old.forEach(context.delete)

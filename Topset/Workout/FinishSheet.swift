@@ -24,7 +24,7 @@ struct FinishSheet: View {
                         ForEach(workout.sortedEntries.filter { $0.workingSets.contains(where: \.isDone) }, id: \.uuid) { entry in
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(entry.exerciseName).font(.strong).foregroundStyle(Color.ink)
-                                Text(entry.workingSets.filter(\.isDone).map { LiveWorkoutView.describe($0, entry.kind) }.joined(separator: ", "))
+                                Text(entry.loggedText)
                                     .font(.subheadline).foregroundStyle(Color.dim)
                             }
                             .accessibilityElement(children: .combine)

@@ -7,7 +7,8 @@ struct NumbersExplained: View {
             VStack(alignment: .leading, spacing: Space.section) {
                 part("Estimated 1RM", "The most you could probably lift once, worked out from a normal set.",
                      example: "weight × (1 + reps ÷ 30)\n185 × (1 + 6 ÷ 30) = 222 lb",
-                     "It's called the Epley formula. It makes sets with different weights and reps comparable. A single rep is already a 1RM, so it stays as it is. The estimate is best up to about 10 reps and runs high above 12.")
+                     "It's called the Epley formula. It makes sets with different weights and reps comparable. "
+                         + "A single rep is already a 1RM, so it stays as it is. The estimate is best up to about 10 reps and runs high above 12.")
                 part("Best set", "The set with the highest estimated 1RM that day, which isn't always the heaviest.",
                      example: "200 × 3 → 220 lb\n185 × 6 → 222 lb, the best set",
                      "Each dot on a chart is one session's best set. The line only joins sessions you did. It never predicts anything.")

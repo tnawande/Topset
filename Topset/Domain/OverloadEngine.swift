@@ -105,19 +105,21 @@ enum OverloadEngine {
         }
 
         let weight = workingWeight(last, kind: settings.kind)
-        var target = hitTop(last, settings)
-            ? afterTopping(last, previous: sessions.dropFirst().first, weight: weight, settings: settings,
-                           count: count, bodyweight: bodyweight)
-            : missedTwice(sessions, weight: weight, settings: settings)
-                ? reduced(last, weight: weight, settings: settings, count: count, bodyweight: bodyweight)
-                : nil
-        target = target ?? moreReps(last, weight: weight, settings: settings, count: count)
+        var change: Target?
+        if hitTop(last, settings) {
+            change = afterTopping(last, previous: sessions.dropFirst().first, weight: weight, settings: settings,
+                                  count: count, bodyweight: bodyweight)
+        } else if missedTwice(sessions, weight: weight, settings: settings) {
+            change = reduced(last, weight: weight, settings: settings, count: count, bodyweight: bodyweight)
+        }
+        // Nil also when there is no weight to add or take away.
+        var target = change ?? moreReps(last, weight: weight, settings: settings, count: count)
 
         // A weight change is already the answer to a plateau, so only flag one when the weight stays put.
-        if target!.action == .addReps {
-            target!.plateau = plateau(sessions, settings: settings, bodyweight: bodyweight)
+        if target.action == .addReps {
+            target.plateau = plateau(sessions, settings: settings, bodyweight: bodyweight)
         }
-        return target!
+        return target
     }
 
     // MARK: Rules

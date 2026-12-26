@@ -48,8 +48,8 @@ struct EntryCard: View {
                 VStack(spacing: 0) {
                     let sets = entry.sortedSets
                     ForEach(sets, id: \.uuid) { set in
-                        SetRow(set: set, kind: entry.kind, needsWeight: entry.needsWeight(set.weight), offersWarmup: logsWarmups, marker: entry.marker(of: set), last: previous(set),
-                               isNext: set === entry.nextSet, actions: actions)
+                        SetRow(set: set, kind: entry.kind, needsWeight: entry.needsWeight(set.weight), offersWarmup: logsWarmups,
+                               marker: entry.marker(of: set), last: previous(set), isNext: set === entry.nextSet, actions: actions)
                     }
                 }
                 AdaptiveStack {
@@ -115,9 +115,8 @@ struct EntryCard: View {
     }
 
     private var summary: String {
-        let done = entry.workingSets.filter(\.isDone)
-        if !done.isEmpty { return done.map { LiveWorkoutView.describe($0, entry.kind) }.joined(separator: ", ") }
-        let count = entry.targetSets.count == 1 ? "1 set" : "\(entry.targetSets.count) sets"
+        if entry.workingSets.contains(where: \.isDone) { return entry.loggedText }
+        let count = Format.count(entry.targetSets.count, "set")
         guard let weight = entry.targetWeight, let amount = entry.targetAmounts.first else { return count }
         return "\(count), \(Format.set(weight: weight, amount: amount, kind: entry.kind))"
     }
@@ -214,7 +213,7 @@ private struct SetRow: View {
                     .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
                     .contentShape(.rect)
                 }
-                .accessibilityLabel("\(spokenName), \(needsWeight ? "no weight yet" : Format.weight(set.weight, kind: kind)), \(set.amount == 0 ? "no" : "\(set.amount)") \(kind.amountLabel.lowercased())\(set.amount == 0 ? " yet" : "")")
+                .accessibilityLabel("\(spokenName), \(spokenWeight), \(spokenAmount)")
                 .accessibilityHint("Edits this set")
                 if set.isDone && set.type == .normal { effort }
             }
@@ -244,6 +243,12 @@ private struct SetRow: View {
         case .failure: "set to failure"
         case .warmup, .drop: set.type.label.lowercased()
         }
+    }
+
+    private var spokenWeight: String { needsWeight ? "no weight yet" : Format.weight(set.weight, kind: kind) }
+    private var spokenAmount: String {
+        let unit = kind.amountLabel.lowercased()
+        return set.amount == 0 ? "no \(unit) yet" : "\(set.amount) \(unit)"
     }
 
     private var typeMenu: some View {

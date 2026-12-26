@@ -62,5 +62,4 @@ final class Exercise {
         let isBar = Self.isSmith(name) || equipment == "barbell" || equipment == "e-z curl bar"
         return .init(weight: startingWeight ?? usual ?? 0, noun: isBar ? "bar" : "machine")
     }
-    var rangeText: String { kind == .timed ? "\(low)–\(high)s" : "\(low)–\(high) reps" }
 }

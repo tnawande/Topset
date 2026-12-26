@@ -157,10 +157,6 @@ struct LiveWorkoutView: View {
         }
     }
 
-    static func describe(_ set: SetEntry, _ kind: ExerciseKind) -> String {
-        (set.type == .drop ? "drop " : "") + Format.set(weight: set.weight, amount: set.amount, kind: kind)
-    }
-
     private func position(of set: SetEntry, in entry: WorkoutEntry) -> String {
         "\(place(of: set, in: entry)) · \(entry.exerciseName)"
     }
