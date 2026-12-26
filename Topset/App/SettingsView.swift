@@ -22,6 +22,7 @@ struct SettingsView: View {
                 } footer: {
                     Text("Used to estimate your 1RM on pull-ups, dips and assisted machines. Leave it at 0 to skip that.")
                 }
+                RestSection()
                 Section {
                     HStack(spacing: 6) {
                         ForEach(PlateMath.allSizes, id: \.self) { size in

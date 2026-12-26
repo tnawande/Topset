@@ -1,10 +1,20 @@
 import Foundation
 import Observation
+import UIKit
 
 /// Sounds the end of a rest, also when the phone is locked.
 @MainActor protocol RestAlerting {
     func schedule(_ state: RestState, in seconds: TimeInterval)
+    /// Called just before the end while the app is running.
+    func aboutToEnd(_ state: RestState, in seconds: TimeInterval)
     func cancel()
+    /// Returns once earlier calls have reached the system.
+    func settle() async
+}
+
+extension RestAlerting {
+    func aboutToEnd(_ state: RestState, in seconds: TimeInterval) {}
+    func settle() async {}
 }
 
 /// Shows the countdown outside the app.
@@ -21,7 +31,11 @@ import Observation
 /// iOS holds the alert and the Lock Screen countdown, and the app reads the dates again when it opens.
 @MainActor @Observable
 final class RestTimer {
-    static let shared = RestTimer(defaults: .standard, alerts: RestNotifications(), display: RestLiveActivity())
+    static let shared = RestTimer(
+        defaults: .standard,
+        alerts: RestAlerts(notification: RestNotifications(), alarm: RestAlarm(),
+                           isInFront: { UIApplication.shared.applicationState == .active }),
+        display: RestLiveActivity())
     static let longest: TimeInterval = 3600
     /// "Rest done" disappears after this long.
     static let lingering: TimeInterval = 600
@@ -53,6 +67,15 @@ final class RestTimer {
                         endsAt: start.addingTimeInterval(min(TimeInterval(seconds), Self.longest))))
     }
 
+    // MARK: Test
+
+    private static let testID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
+    var isTesting: Bool { state?.setID == Self.testID }
+    /// A short rest that belongs to no set, to check that alerts get through.
+    func startTest() { start(after: Self.testID, seconds: 10, exercise: "Test", detail: "Your alerts work") }
+
+    // MARK: Changes
+
     /// Adds or takes away time. Taking away more than is left ends the rest without an alert.
     func adjust(by seconds: Int) {
         guard var state, !state.isOver(at: now()) else { return }
@@ -65,6 +88,12 @@ final class RestTimer {
         guard var state, !state.isOver(at: now()), (state.exercise, state.detail) != (exercise, detail) else { return }
         (state.exercise, state.detail) = (exercise, detail)
         apply(state)
+    }
+
+    /// Hands the current rest over after the alarm setting changes.
+    func alertsChanged() {
+        guard let state, !state.isOver(at: now()) else { return }
+        alerts.schedule(state, in: state.endsAt.timeIntervalSince(now()))
     }
 
     func skip() {
@@ -88,11 +117,17 @@ final class RestTimer {
             return watchForEnd(of: state)
         }
         if now().timeIntervalSince(state.endsAt) > Self.lingering { return skip() }
+        // Opening the app is answer enough, so a ringing alarm stops too.
+        alerts.cancel()
+        if isTesting { return skip() }
         isOver = true
         display.clear()
     }
 
-    func settle() async { await display.settle() }
+    func settle() async {
+        await alerts.settle()
+        await display.settle()
+    }
 
     private func apply(_ new: RestState) {
         (state, isOver) = (new, false)
@@ -106,13 +141,18 @@ final class RestTimer {
     /// Only for the screen, while the app is open. The alert itself comes from iOS.
     private func watchForEnd(of state: RestState) {
         ending?.cancel()
-        let left = state.endsAt.timeIntervalSince(now())
+        func left() -> TimeInterval { max(0, state.endsAt.timeIntervalSince(now())) }
         ending = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(left))
+            try? await Task.sleep(for: .seconds(max(0, left() - 1)))
             guard !Task.isCancelled, let self, self.state == state else { return }
+            // Already over means the app was asleep and iOS has given the alert.
+            if left() > 0 { alerts.aboutToEnd(state, in: left()) }
+            try? await Task.sleep(for: .seconds(left()))
+            guard !Task.isCancelled, self.state == state else { return }
             isOver = state.isOver(at: now())
             // Coming back to the app much later shouldn't buzz.
             if isOver && now().timeIntervalSince(state.endsAt) < 2 { finishedCount += 1 }
+            if isOver && isTesting && UIApplication.shared.applicationState == .active { skip() }
         }
     }
 }

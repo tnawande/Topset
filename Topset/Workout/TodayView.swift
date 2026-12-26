@@ -23,6 +23,7 @@ struct TodayView: View {
 
     var body: some View {
         ScrollView {
+            AlertWarning(gap: 20)
             VStack(alignment: .leading, spacing: 28) {
                 if let workout = active.first { resume(workout) } else if let selected { hero(selected) }
                 VStack(alignment: .leading, spacing: 4) {
@@ -43,8 +44,8 @@ struct TodayView: View {
                     .buttonStyle(QuietButtonStyle())
                 }
             }
-            .padding(16)
         }
+        .contentMargins(16, for: .scrollContent)
         .background(Color.ground)
         .navigationTitle(clock.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
         .toolbar { Button("Settings", systemImage: "gearshape") { settings = true } }

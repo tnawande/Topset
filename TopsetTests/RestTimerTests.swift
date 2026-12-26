@@ -6,6 +6,8 @@ import Testing
 @MainActor private final class FakeAlerts: RestAlerting {
     /// What iOS would be holding. At most one, like the real thing.
     var pending: (state: RestState, seconds: TimeInterval)?
+    var warnings = 0
+    func aboutToEnd(_ state: RestState, in seconds: TimeInterval) { warnings += 1 }
     func schedule(_ state: RestState, in seconds: TimeInterval) { pending = (state, seconds) }
     func cancel() { pending = nil }
 }
@@ -159,9 +161,134 @@ import Testing
         #expect(backup.exercises.first { $0.key == "Barbell_Squat" }?.restSeconds == 240)
     }
 
+    @Test func aTestRestLeavesNothingBehind() {
+        timer.startTest()
+        #expect(timer.isTesting && left == 10 && alerts.pending?.seconds == 10)
+        clock.now += 11
+        let again = reopened()
+        again.refresh()
+        #expect(again.state == nil && !again.isOver && display.shown == nil)
+    }
+
+    @Test func wakingUpAfterTheEndMakesNoLateSound() async throws {
+        start(1)
+        clock.now += 30
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(alerts.warnings == 0 && timer.isOver && timer.finishedCount == 0)
+    }
+
+    @Test func theRunningRestFollowsAChangedAlarmSetting() {
+        start(90)
+        clock.now += 30
+        alerts.pending = nil
+        timer.alertsChanged()
+        #expect(alerts.pending?.seconds == 60)
+        // Nothing to hand over once it has ended.
+        clock.now += 61
+        alerts.pending = nil
+        timer.alertsChanged()
+        #expect(alerts.pending == nil)
+    }
+
+    @Test func openingTheAppStopsWhatIsRinging() {
+        start(60)
+        clock.now += 61
+        reopened().refresh()
+        #expect(alerts.pending == nil)
+    }
+
     @Test func restChoicesIncludeTheCurrentTime() {
         #expect(EntryCard.restChoices(including: 90).filter { $0 == 90 }.count == 1)
         #expect(EntryCard.restChoices(including: 135).contains(135))
         #expect(Format.clock(90) == "1:30" && Format.clock(5) == "0:05" && Format.clock(600) == "10:00")
+    }
+}
+
+@MainActor private final class FakeAlarm: RestAlarming {
+    var isReady = true, works = true
+    var ringsFor: RestState?
+    func set(_ state: RestState) async -> Bool {
+        await Task.yield()
+        ringsFor = works ? state : nil
+        return works
+    }
+    func clear() { ringsFor = nil }
+}
+
+/// The optional alarm, which gets through a Focus.
+@MainActor struct RestAlarmTests {
+    private let notification = FakeAlerts(), alarm = FakeAlarm()
+    private let state = RestState(setID: UUID(), exercise: "Bench", detail: "", startedAt: .now, endsAt: .now + 90)
+    private func alerts(inFront: Bool = false) -> RestAlerts { RestAlerts(notification: notification, alarm: alarm, isInFront: { inFront }) }
+
+    @Test func offMeansOnlyTheNotification() async {
+        alarm.isReady = false
+        let alerts = alerts()
+        alerts.schedule(state, in: 90)
+        await alerts.settle()
+        #expect(notification.pending?.seconds == 90 && alarm.ringsFor == nil)
+    }
+
+    @Test func onMeansOnlyTheAlarm() async {
+        let alerts = alerts()
+        alerts.schedule(state, in: 90)
+        await alerts.settle()
+        #expect(alarm.ringsFor == state && notification.pending == nil)
+    }
+
+    @Test func theNotificationStepsInWhenIOSRefusesTheAlarm() async throws {
+        alarm.works = false
+        let alerts = alerts()
+        alerts.schedule(state, in: 90)
+        await alerts.settle()
+        #expect(alarm.ringsFor == nil)
+        #expect(abs(try #require(notification.pending).seconds - 90) < 5)
+    }
+
+    @Test func skippingStraightAwayLeavesNothingToRing() async {
+        let alerts = alerts()
+        alerts.schedule(state, in: 90)
+        alerts.cancel()
+        await alerts.settle()
+        #expect(alarm.ringsFor == nil && notification.pending == nil)
+    }
+
+    @Test func withTheAppOnScreenItEndsWithTheShortSound() async {
+        let front = alerts(inFront: true)
+        front.schedule(state, in: 90)
+        front.aboutToEnd(state, in: 1)
+        await front.settle()
+        #expect(alarm.ringsFor == nil && notification.pending?.seconds == 1)
+    }
+
+    @Test func turningTheAlarmOffMidRestGoesBackToTheNotification() async {
+        let alerts = alerts()
+        alerts.schedule(state, in: 90)
+        await alerts.settle()
+        alarm.isReady = false
+        alerts.schedule(state, in: 60)
+        await alerts.settle()
+        #expect(alarm.ringsFor == nil && notification.pending?.seconds == 60)
+    }
+
+    @Test func withThePhoneLockedTheAlarmStays() async {
+        let locked = alerts(inFront: false)
+        locked.schedule(state, in: 90)
+        locked.aboutToEnd(state, in: 1)
+        await locked.settle()
+        #expect(alarm.ringsFor == state && notification.pending == nil)
+    }
+
+    @Test func problemsAreFoundInOrder() {
+        #expect(AlertProblem.find(in: .init()) == nil)
+        #expect(AlertProblem.find(in: .init(status: .notDetermined)) == nil)
+        #expect(AlertProblem.find(in: .init(status: .denied, sound: .disabled)) == .off)
+        #expect(AlertProblem.find(in: .init(lockScreen: .disabled, sound: .disabled)) == .notOnLockScreen)
+        #expect(AlertProblem.find(in: .init(sound: .disabled)) == .noSound)
+        #expect(AlertProblem.find(in: .init(summary: .enabled)) == .inSummary)
+        // An allowed alarm needs none of that. One that isn't allowed is worth saying.
+        #expect(AlertProblem.find(in: .init(status: .denied, wantsAlarm: true, alarmAllowed: true)) == nil)
+        #expect(AlertProblem.find(in: .init(wantsAlarm: true)) == .alarmsOff)
+        #expect(AlertProblem.find(in: .init(status: .denied, wantsAlarm: true)) == .off)
     }
 }

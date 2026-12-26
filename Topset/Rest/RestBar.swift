@@ -1,26 +1,16 @@
 import SwiftUI
-import UIKit
 
 /// The countdown above the log button. The log button stays where it is and works throughout.
 struct RestBar: View {
     let timer: RestTimer
-    @Environment(\.openURL) private var openURL
-    @Environment(\.scenePhase) private var phase
-    @State private var alertsOff = false
 
     var body: some View {
         if let state = timer.state {
-            VStack(spacing: 8) {
+            VStack(spacing: 0) {
+                AlertWarning(gap: 8)
                 if timer.isOver { done(state) } else { running(state) }
-                if alertsOff {
-                    Button("Alerts are off. Turn them on in Settings.") {
-                        if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
-                    }
-                    .font(.label).foregroundStyle(Color.plateText).frame(minHeight: 32)
-                }
             }
             .padding(.bottom, 8)
-            .task(id: phase) { alertsOff = await RestNotifications.areOff() }
         }
     }
 

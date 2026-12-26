@@ -31,11 +31,6 @@ final class RestNotifications: RestAlerting {
     static func requestPermission() async {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
     }
-
-    static func areOff() async -> Bool {
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        return settings.authorizationStatus == .denied || (settings.authorizationStatus == .authorized && settings.soundSetting == .disabled)
-    }
 }
 
 /// With Topset open, the alert only makes its sound. A banner would cover the workout.
