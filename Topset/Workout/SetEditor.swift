@@ -23,10 +23,8 @@ struct SetEditor: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            stepper(kind.weightLabel, $weight, step: step > 0 ? step : 5, decimals: true,
-                    focus: entry.needsWeight(set.weight))
-            stepper(kind.amountLabel, $amount, step: Double(kind.amountStep), decimals: false)
-            if asksEffort { effort }
+            SetFields(kind: kind, step: step, asksEffort: asksEffort, startsFocused: entry.needsWeight(set.weight),
+                      weight: $weight, amount: $amount, repsLeft: $repsLeft)
             HStack(spacing: 10) {
                 Button("Delete", systemImage: "trash", role: .destructive) {
                     skipSave = true
@@ -52,9 +50,6 @@ struct SetEditor: View {
         .background(Color.surface)
         .presentationDetents([.height(asksEffort ? 420 : 330)])
         .presentationDragIndicator(.visible)
-        .sensoryFeedback(.selection, trigger: weight)
-        .sensoryFeedback(.selection, trigger: amount)
-        .sensoryFeedback(.selection, trigger: repsLeft)
         .onAppear {
             guard !loaded else { return }
             (weight, amount, repsLeft, loaded) = (set.weight, Double(set.amount), set.repsLeft, true)
@@ -65,6 +60,28 @@ struct SetEditor: View {
     private func save() {
         guard weight != set.weight || Int(amount) != set.amount || repsLeft != set.repsLeft else { return }
         WorkoutFlow(context: context).edit(set, weight: weight, amount: Int(amount), repsLeft: repsLeft)
+    }
+}
+
+/// Steppers for weight, reps and effort, shared by the live workout and history.
+struct SetFields: View {
+    let kind: ExerciseKind
+    let step: Double
+    let asksEffort: Bool
+    var startsFocused = false
+    @Binding var weight: Double
+    @Binding var amount: Double
+    @Binding var repsLeft: Int?
+
+    var body: some View {
+        VStack(spacing: 18) {
+            stepper(kind.weightLabel, $weight, step: step > 0 ? step : 5, decimals: true, focus: startsFocused)
+            stepper(kind.amountLabel, $amount, step: Double(kind.amountStep), decimals: false)
+            if asksEffort { effort }
+        }
+        .sensoryFeedback(.selection, trigger: weight)
+        .sensoryFeedback(.selection, trigger: amount)
+        .sensoryFeedback(.selection, trigger: repsLeft)
     }
 
     private func stepper(_ title: String, _ value: Binding<Double>, step: Double, decimals: Bool, focus: Bool = false) -> some View {

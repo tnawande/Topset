@@ -2,9 +2,9 @@
 
 A native, fully offline iPhone gym tracker built with SwiftUI and SwiftData. Weights in lb. Work in progress.
 
-**Working now:** exercise library, custom exercises, editable workout days, live logging with crash recovery, set types, pinned notes, progressive overload targets that explain themselves, a rest timer, and JSON backup and restore.
+**Working now:** exercise library, custom exercises, editable workout days, live logging with crash recovery, set types, pinned notes, progressive overload targets that explain themselves, a rest timer, workout history with editing and PRs, and JSON backup and restore.
 
-**Next:** plate calculator, charts, PRs, history and CSV export.
+**Next:** plate calculator, charts, weekly sets per muscle and CSV export.
 
 ## Build
 

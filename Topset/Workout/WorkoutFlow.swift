@@ -313,7 +313,8 @@ struct WorkoutFlow {
         renumber(workout.sortedEntries)
         for entry in workout.entries { entry.finishedAt = end }
         workout.endedAt = end
-        template?.lastUsed = end
+        // The day it started, so a workout past midnight has one date everywhere.
+        template?.lastUsed = workout.startedAt
         context.commit()
     }
 

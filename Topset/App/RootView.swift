@@ -2,6 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct RootView: View {
+    private enum Place { case today, history, exercises }
     @Environment(\.modelContext) private var context
     @Query(filter: #Predicate<Workout> { $0.endedAt == nil }, sort: \Workout.startedAt, order: .reverse)
     private var active: [Workout]
@@ -10,13 +11,17 @@ struct RootView: View {
     @State private var saves = SaveMonitor.shared
     @State private var showingWorkout = false
     @State private var ending: LiveWorkoutView.Ending?
+    @State private var place = Place.today
+    @State private var historyPath: [UUID] = []
+    @State private var saved: Workout?
 
     var body: some View {
-        TabView {
-            Tab("Today", systemImage: "figure.strengthtraining.traditional") {
+        TabView(selection: $place) {
+            Tab("Today", systemImage: "figure.strengthtraining.traditional", value: .today) {
                 NavigationStack { TodayView { showingWorkout = true } }
             }
-            Tab("Exercises", systemImage: "list.bullet") {
+            Tab("History", systemImage: "calendar", value: .history) { HistoryView(path: $historyPath) }
+            Tab("Exercises", systemImage: "list.bullet", value: .exercises) {
                 NavigationStack { ExerciseListView() }
             }
         }
@@ -39,6 +44,13 @@ struct RootView: View {
                     .preferredColorScheme(.dark)
             }
         }
+        .sheet(item: $saved) { workout in
+            WorkoutSavedSheet(workout: workout) {
+                saved = nil
+                historyPath = [workout.uuid]
+                place = .history
+            }
+        }
         .alert("Couldn't save", isPresented: Binding(get: { saves.failure != nil }, set: { if !$0 { saves.failure = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -55,6 +67,7 @@ struct RootView: View {
         case .finish(let updateTemplate):
             rest.skip()
             flow.finish(workout, updateTemplate: updateTemplate)
+            saved = workout
         case .discard:
             rest.skip()
             flow.discard(workout)

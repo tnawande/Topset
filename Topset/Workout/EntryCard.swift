@@ -42,7 +42,7 @@ struct EntryCard: View {
                 VStack(spacing: 0) {
                     let sets = entry.sortedSets
                     ForEach(sets, id: \.uuid) { set in
-                        SetRow(set: set, kind: entry.kind, needsWeight: entry.needsWeight(set.weight), marker: marker(set), last: previous(set),
+                        SetRow(set: set, kind: entry.kind, needsWeight: entry.needsWeight(set.weight), marker: entry.marker(of: set), last: previous(set),
                                isNext: set === entry.nextSet, actions: actions)
                     }
                 }
@@ -150,10 +150,6 @@ struct EntryCard: View {
         }
         .padding(12)
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.plate.opacity(0.6), lineWidth: 1))
-    }
-
-    private func marker(_ set: SetEntry) -> String {
-        set.type.letter ?? "\((entry.targetSets.firstIndex { $0 === set } ?? 0) + 1)"
     }
 
     private func previous(_ set: SetEntry) -> String? {
