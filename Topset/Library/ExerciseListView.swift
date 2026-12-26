@@ -38,16 +38,11 @@ struct ExerciseListView: View {
             }
         }
         .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .background(Color.ground)
+        .onGround()
         .overlay {
             if results.isEmpty {
-                ContentUnavailableView {
-                    Text("No match")
-                } description: {
-                    Text("Clear a filter, or add it as your own exercise.")
-                } actions: {
-                    Button("Create exercise") { creating = true }
+                EmptyState(title: "No match", message: "Clear a filter, or add it as your own exercise.") {
+                    Button("Create exercise") { creating = true }.buttonStyle(.plate)
                 }
             }
         }
@@ -78,9 +73,9 @@ struct ExerciseListView: View {
 
     private func filters(count: Int) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 8) {
+            HStack(spacing: Space.small) {
                 Button { filter.favouritesOnly.toggle() } label: {
-                    Chip(text: "Favourites", selected: filter.favouritesOnly)
+                    FilterKey(text: "Favourites", isOn: filter.favouritesOnly)
                 }
                 .accessibilityAddTraits(filter.favouritesOnly ? .isSelected : [])
                 Menu {
@@ -88,23 +83,23 @@ struct ExerciseListView: View {
                         Text("Any muscle").tag(Muscle?.none)
                         ForEach(Muscle.allCases) { Text($0.label).tag(Muscle?.some($0)) }
                     }
-                } label: { Chip(text: filter.muscle?.label ?? "Muscle", selected: filter.muscle != nil) }
+                } label: { FilterKey(text: filter.muscle?.label ?? "Muscle", isOn: filter.muscle != nil, opensMenu: true) }
                 Menu {
                     Picker("Equipment", selection: $filter.equipment) {
                         Text("Any equipment").tag(String?.none)
                         ForEach(library.equipment, id: \.self) { Text($0.equipmentLabel).tag(String?.some($0)) }
                     }
-                } label: { Chip(text: filter.equipment?.equipmentLabel ?? "Equipment", selected: filter.equipment != nil) }
+                } label: { FilterKey(text: filter.equipment?.equipmentLabel ?? "Equipment", isOn: filter.equipment != nil, opensMenu: true) }
                 if filter.isActive {
                     Button("Clear") { filter = .init(query: filter.query) }
-                        .font(.label).foregroundStyle(Color.dim).frame(minHeight: 44).padding(.horizontal, 6)
+                        .buttonStyle(.text).padding(.horizontal, Space.tight)
                 }
                 Text("\(count)").font(.label).foregroundStyle(Color.dim).monospacedDigit()
                     .accessibilityLabel("\(count) exercises")
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
+            .padding(.horizontal, Space.edge)
+            .padding(.vertical, Space.small)
         }
         .scrollIndicators(.hidden)
         .background(Color.ground)
@@ -121,22 +116,41 @@ struct ExerciseListView: View {
 struct ExerciseRow: View {
     let item: ExerciseSummary
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Space.medium) {
             ExercisePhoto(name: item.image, fallback: item.primary.first?.label ?? item.name)
                 .frame(width: 60, height: 60)
-                .clipShape(.rect(cornerRadius: 10))
-            VStack(alignment: .leading, spacing: 3) {
-                Text(item.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(2)
+                .clipShape(.rect(cornerRadius: Radius.control))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name).font(.strong).foregroundStyle(Color.ink).lineLimit(3)
                 Text("\(item.primary.map(\.label).joined(separator: ", ")) · \(item.isCustom ? "Yours" : item.equipment.equipmentLabel)")
-                    .font(.label).foregroundStyle(Color.dim).lineLimit(1)
+                    .font(.label).foregroundStyle(Color.dim).lineLimit(2)
             }
             Spacer(minLength: 0)
             if item.isFavourite {
-                Image(systemName: "star.fill").font(.system(size: 13)).foregroundStyle(Color.plateText)
+                Image(systemName: "star.fill").font(.footnote).foregroundStyle(Color.plate)
                     .accessibilityLabel("Favourite")
             }
         }
         .frame(minHeight: 68)
+        .contentShape(.rect)
+    }
+}
+
+private struct FilterKey: View {
+    let text: String
+    let isOn: Bool
+    var opensMenu = false
+    var body: some View {
+        HStack(spacing: 6) {
+            Text(text)
+            if opensMenu { Image(systemName: "chevron.down").font(.caption2.weight(.bold)) }
+        }
+        .font(.subheadline.weight(.semibold))
+        .lineLimit(1)
+        .foregroundStyle(isOn ? Color.onPlate : Color.ink)
+        .padding(.horizontal, Space.medium)
+        .frame(minHeight: 44)
+        .background(isOn ? Color.plate : Color.raised, in: .rect(cornerRadius: Radius.control))
         .contentShape(.rect)
     }
 }

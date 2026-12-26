@@ -12,7 +12,7 @@ struct ExerciseDetailView: View {
         if let exercise = context.exercise(key), !exercise.isHidden {
             content(exercise)
         } else {
-            ContentUnavailableView("Exercise removed", systemImage: "trash")
+            EmptyState("Exercise removed", "Past workouts still have its sets.")
         }
     }
 
@@ -20,49 +20,51 @@ struct ExerciseDetailView: View {
 
     private func content(_ exercise: Exercise) -> some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: Space.section) {
                 if !exercise.imageNames.isEmpty { MovementPhoto(names: exercise.imageNames) }
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(exercise.name).font(.title1).foregroundStyle(Color.ink)
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    Text(exercise.name).font(.display).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                     Text(exercise.primary.map(\.label).joined(separator: ", "))
-                        .font(.cardTitle).foregroundStyle(Color.plateText)
+                        .font(.name).foregroundStyle(Color.plate)
                     if !exercise.secondary.isEmpty {
                         Text("Also works " + exercise.secondary.map { $0.label.lowercased() }.joined(separator: ", "))
                             .font(.subheadline).foregroundStyle(Color.dim)
                     }
                 }
-                settings(exercise)
-                if hasHistory {
-                    NavigationLink { LiftProgressView(key: key) } label: {
-                        HStack {
-                            Label("Your progress", systemImage: "chart.line.uptrend.xyaxis")
-                            Spacer()
-                            Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.dim)
+                VStack(spacing: Space.small) {
+                    settings(exercise)
+                    if hasHistory {
+                        NavigationLink { LiftProgressView(key: key) } label: {
+                            HStack {
+                                Label("Your progress", systemImage: "chart.line.uptrend.xyaxis")
+                                Spacer()
+                                RowChevron()
+                            }
+                            .padding(.horizontal, Space.small)
                         }
-                        .padding(.horizontal, 16)
+                        .buttonStyle(.quiet)
                     }
-                    .buttonStyle(QuietButtonStyle())
                 }
                 if !exercise.notes.isEmpty {
                     PinnedNote(text: exercise.notes)
                 }
                 if !exercise.instructions.isEmpty {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("How to do it").font(.title2).foregroundStyle(Color.ink)
+                    VStack(alignment: .leading, spacing: Space.medium) {
+                        SectionTitle("How to do it")
                         ForEach(Array(exercise.instructions.enumerated()), id: \.offset) { index, step in
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text("\(index + 1)").font(.numeral(20)).foregroundStyle(Color.dim).frame(width: 18)
+                            HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
+                                Text("\(index + 1)").numeral(.small).foregroundStyle(Color.dim).frame(minWidth: 18)
                                 Text(step).foregroundStyle(Color.ink)
                             }
                         }
                     }
                 }
             }
-            .padding(16)
+            .padding(Space.edge)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Color.ground)
-        .navigationBarTitleDisplayMode(.inline)
+        .titleOnScroll(exercise.name)
         .toolbar {
             Button(exercise.isFavourite ? "Remove from favourites" : "Add to favourites",
                    systemImage: exercise.isFavourite ? "star.fill" : "star") {
@@ -78,15 +80,15 @@ struct ExerciseDetailView: View {
 
     private func settings(_ exercise: Exercise) -> some View {
         Button { editing = true } label: {
-            HStack(alignment: .top, spacing: 0) {
+            AdaptiveStack(spacing: Space.small) {
                 fact(exercise.kind == .timed ? "\(exercise.low)–\(exercise.high)s" : "\(exercise.low)–\(exercise.high)",
                      exercise.kind == .timed ? "range" : "rep range")
                 fact(exercise.increment == 0 ? "None" : "\(Format.number(exercise.increment)) lb", "increment")
                 fact(Format.clock(exercise.restSeconds), "rest")
                 fact(exercise.kind.label, "logged as")
             }
-            .padding(.vertical, 14)
-            .background(Color.surface, in: .rect(cornerRadius: 14))
+            .padding(.horizontal, Space.small).padding(.vertical, Space.edge)
+            .background(Color.surface, in: .rect(cornerRadius: Radius.card))
         }
         .buttonStyle(.plain)
         .accessibilityHint("Edits these settings")
@@ -94,10 +96,12 @@ struct ExerciseDetailView: View {
 
     private func fact(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(.numeral(24)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.6)
+            Text(value).numeral(.medium).foregroundStyle(Color.ink)
             Text(label).font(.label).foregroundStyle(Color.dim)
         }
+        .lineLimit(1).minimumScaleFactor(0.6)
         .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -115,7 +119,7 @@ struct MovementPhoto: View {
             }
         }
         .aspectRatio(1.5, contentMode: .fit)
-        .clipShape(.rect(cornerRadius: 16))
+        .clipShape(.rect(cornerRadius: Radius.card))
         .onTapGesture { reduceMotion ? (index = (index + 1) % names.count) : paused.toggle() }
         .task(id: paused) {
             guard names.count > 1, !paused, !reduceMotion else { return }

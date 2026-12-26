@@ -15,26 +15,27 @@ struct RestBar: View {
                 AlertWarning(gap: 8)
                 if timer.isOver { done(state) } else { running(state) }
             }
-            .padding(.bottom, 8)
+            .padding(.bottom, Space.small)
             .sensoryFeedback(.selection, trigger: adjusted)
         }
     }
 
     private func running(_ state: RestState) -> some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 8) {
+        VStack(spacing: Space.small) {
+            HStack(spacing: Space.small) {
                 TimelineView(.periodic(from: state.startedAt, by: 1)) { context in
                     let left = state.remaining(at: context.date)
-                    Text(Format.clock(left)).font(.numeral(36)).foregroundStyle(left <= Self.nearlyOver ? Color.plateText : Color.ink)
+                    Text(Format.clock(left)).numeral(.large).foregroundStyle(left <= Self.nearlyOver ? Color.plate : Color.ink)
                         .contentTransition(.numericText(countsDown: true))
                         .accessibilityLabel("Rest, \(left) seconds left")
                 }
-                Spacer(minLength: 0)
+                .frame(minWidth: 84, alignment: .leading)
                 Button("−15s") { timer.adjust(by: -15); adjusted += 1 }.accessibilityLabel("15 seconds less")
                 Button("+15s") { timer.adjust(by: 15); adjusted += 1 }.accessibilityLabel("15 seconds more")
                 Button("Skip") { skip() }.accessibilityLabel("Skip rest")
             }
-            .buttonStyle(RestButtonStyle())
+            .font(.strong.monospacedDigit())
+            .buttonStyle(.tile())
             TimelineView(.animation(minimumInterval: 0.25)) { context in
                 GeometryReader { box in
                     Capsule().fill(Color.raised)
@@ -48,27 +49,14 @@ struct RestBar: View {
 
     private func done(_ state: RestState) -> some View {
         HStack {
-            Text("Rest done").font(.title2).foregroundStyle(Color.plateText)
+            Text("Rest done").font(.heading).foregroundStyle(Color.plate)
             Spacer()
             TimelineView(.periodic(from: state.endsAt, by: 1)) { context in
                 Text("\(Format.clock(max(0, Int(context.date.timeIntervalSince(state.endsAt) + 0.05)))) ago")
-                    .font(.system(size: 16, weight: .medium)).monospacedDigit().foregroundStyle(Color.dim)
+                    .monospacedDigit().foregroundStyle(Color.dim)
             }
         }
         .frame(minHeight: 48)
         .accessibilityElement(children: .combine)
-    }
-}
-
-private struct RestButtonStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 17, weight: .semibold)).monospacedDigit()
-            .foregroundStyle(Color.ink)
-            .frame(width: 66, height: 48)
-            .background(Color.raised, in: .rect(cornerRadius: 12))
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .pressEffect(configuration.isPressed)
-            .contentShape(.rect)
     }
 }

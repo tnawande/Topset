@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 extension Animation {
-    /// The app's one animation. Nothing moves when Reduce Motion is on.
-    @MainActor static var app: Animation? { UIAccessibility.isReduceMotionEnabled ? nil : .snappy }
+    /// The app's one animation: over before you've reached for the next button. Nothing moves when Reduce Motion is on.
+    @MainActor static var app: Animation? { UIAccessibility.isReduceMotionEnabled ? nil : .snappy(duration: 0.25) }
 }
 
 extension View {

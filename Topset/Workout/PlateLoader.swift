@@ -12,13 +12,13 @@ struct PlateLoader: View {
     @State private var isBuilt = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: Space.small) {
             HStack {
                 Text("Plates on each side").font(.label).foregroundStyle(Color.dim)
                 Spacer()
                 Button(action: editBar) {
                     Label("\(Format.number(bar.weight)) lb \(bar.noun)", systemImage: "pencil")
-                        .font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.plateText)
+                        .font(.label).foregroundStyle(Color.plate)
                         .frame(minHeight: 32).contentShape(.rect)
                 }
                 .accessibilityLabel("Starting weight, \(Format.number(bar.weight)) pounds")
@@ -27,16 +27,12 @@ struct PlateLoader: View {
             sleeve
             HStack(spacing: 6) {
                 ForEach(sizes, id: \.self) { size in
-                    Button { change { plates.append(size); plates.sort(by: >) } } label: {
-                        Text(Format.number(size)).font(.numeral(20)).foregroundStyle(Color.ink)
-                            .lineLimit(1).minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity, minHeight: 46)
-                            .background(Color.raised, in: .rect(cornerRadius: 12))
-                    }
+                    Button { change { plates.append(size); plates.sort(by: >) } } label: { Text(Format.number(size)).numeral(.small) }
+                    .buttonStyle(.tile())
                     .accessibilityLabel("Add a \(Format.number(size)) to each side")
                 }
             }
-            Text(caption).font(.system(size: 15)).monospacedDigit().foregroundStyle(Color.ink.opacity(0.85))
+            Text(caption).font(.subheadline).monospacedDigit().foregroundStyle(Color.ink)
                 .lineLimit(2).fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.plain)
@@ -52,20 +48,20 @@ struct PlateLoader: View {
             HStack(spacing: 3) {
                 Button { change { plates = [] } } label: {
                     Text(plates.isEmpty && !isEmptyBar ? "Just the \(bar.noun)" : bar.noun.capitalized)
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.label)
                         .foregroundStyle(isEmptyBar ? Color.onPlate : Color.ink)
                         .padding(.horizontal, 10).frame(height: 30)
-                        .background(isEmptyBar ? Color.plate : Color.raised, in: .rect(cornerRadius: 6))
+                        .background(isEmptyBar ? Color.plate : Color.raised, in: .rect(cornerRadius: Radius.plate))
                         .frame(height: 60).contentShape(.rect)
                 }
                 .disabled(bar.weight == 0 && plates.isEmpty)
                 .accessibilityLabel("Empty \(bar.noun)")
                 ForEach(Array(plates.enumerated()), id: \.offset) { index, size in
                     Button { change { plates.remove(at: index) } } label: {
-                        Text(Format.number(size)).font(.numeral(15)).foregroundStyle(Color.onPlate)
-                            .lineLimit(1).minimumScaleFactor(0.6)
-                            .frame(width: 32, height: Self.height(size))
-                            .background(Color.plate, in: .rect(cornerRadius: 5))
+                        Text(Format.number(size)).numeral(.small).foregroundStyle(Color.onPlate)
+                            .lineLimit(1).minimumScaleFactor(0.5)
+                            .padding(.horizontal, 3).frame(width: 32, height: Self.height(size))
+                            .background(Color.plate, in: .rect(cornerRadius: Radius.plate))
                             .frame(height: 60).contentShape(.rect)
                     }
                     .accessibilityLabel("Take off a \(Format.number(size))")
@@ -126,7 +122,7 @@ struct PlateSettings: View {
                     Text("Starting weight")
                     Spacer()
                     NumberField(value: weight, label: "Starting weight in pounds")
-                        .multilineTextAlignment(.trailing).font(.numeral(22)).frame(width: 90)
+                        .multilineTextAlignment(.trailing).numeral(.small).frame(width: 90)
                     Text("lb").foregroundStyle(Color.dim)
                 }
                 HStack(spacing: 8) {
@@ -134,22 +130,18 @@ struct PlateSettings: View {
                     choice("Smith 35", 35)
                     choice("None", 0)
                 }
-                .buttonStyle(.plain)
             }
         } header: { Text(header) } footer: {
             Text(isOn.wrappedValue
                 ? "What the bar or machine weighs with no plates on. Smith machines and sleds vary, so check yours. Changing it never changes past workouts."
                 : "Turn this on to enter plates per side and see what to load.")
         }
+        .listRowBackground(Color.surface)
     }
 
     private func choice(_ title: String, _ value: Double) -> some View {
-        Button { weight.wrappedValue = value } label: {
-            Text(title).font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(weight.wrappedValue == value ? Color.onPlate : Color.ink)
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(weight.wrappedValue == value ? Color.plate : Color.raised, in: .capsule)
-        }
+        Button { weight.wrappedValue = value } label: { Text(title).font(.subheadline.weight(.semibold)) }
+            .buttonStyle(.tile(isOn: weight.wrappedValue == value))
     }
 }
 
@@ -172,8 +164,7 @@ struct StartingWeightEditor: View {
             Form {
                 PlateSettings(name: exercise.name, equipment: exercise.equipment, plateLoaded: $plateLoaded, startingWeight: $startingWeight, header: exercise.name)
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.ground)
+            .onGround()
             .navigationTitle("Starting weight")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -188,6 +179,5 @@ struct StartingWeightEditor: View {
             }
         }
         .presentationDetents([.medium, .large])
-        .preferredColorScheme(.dark)
     }
 }

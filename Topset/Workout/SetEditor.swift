@@ -10,6 +10,7 @@ struct SetEditor: View {
 
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var weight = 0.0
     @State private var amount = 0.0
     @State private var repsLeft: Int?
@@ -34,7 +35,7 @@ struct SetEditor: View {
         ScrollView { content }
             .scrollBounceBehavior(.basedOnSize)
             .background(Color.surface)
-            .presentationDetents([.height((asksEffort ? 420 : 330) + (bar != nil ? 190 : asksAboutPlates ? 50 : 0))])
+            .presentationDetents(textSize > .xLarge ? [.large] : [.height((asksEffort ? 420 : 330) + (bar != nil ? 190 : asksAboutPlates ? 50 : 0))])
             .presentationDragIndicator(.visible)
             .onAppear {
                 guard !loaded else { return }
@@ -45,21 +46,21 @@ struct SetEditor: View {
     }
 
     private var content: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: Space.edge) {
             // With plates to tap, the keypad would only be in the way.
             SetFields(kind: kind, step: exercise?.increment ?? 5, asksEffort: asksEffort, startsFocused: entry.needsWeight(set.weight) && bar == nil,
                       bar: bar, asksAboutPlates: asksAboutPlates, editBar: { editingBar = true }, zeroWeightIsBlank: entry.needsWeight(0),
                       weightRequest: weightRequest, amountRequest: amountRequest,
                       weight: $weight, amount: $amount, repsLeft: $repsLeft)
-            HStack(spacing: 10) {
+            HStack(spacing: Space.small) {
                 Button("Delete", systemImage: "trash", role: .destructive) {
                     skipSave = true
                     dismiss()
                     WorkoutFlow(context: context).remove(set)
                 }
                 .labelStyle(.iconOnly)
-                .buttonStyle(QuietButtonStyle())
-                .frame(width: 58)
+                .buttonStyle(.quiet)
+                .frame(width: 60)
                 Button(missing.map { "Enter \($0)" } ?? (set.isDone ? "Save" : "Log set")) {
                     // Still blank: go to the first field that is.
                     guard missing == nil else {
@@ -71,11 +72,11 @@ struct SetEditor: View {
                     if !set.isDone { onLog() }
                     dismiss()
                 }
-                .buttonStyle(PlateButtonStyle())
+                .buttonStyle(.plate)
             }
         }
-        .padding(16)
-        .padding(.top, 14)
+        .padding(Space.edge)
+        .padding(.top, Space.medium)
     }
 
     private func save() {
@@ -104,7 +105,7 @@ struct SetFields: View {
     @AppStorage(PlateMath.settingKey) private var plateSizes = PlateMath.settingDefault
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: Space.edge) {
             stepper(kind.weightLabel, less: { weight = max(0, weight - weightStep) },
                     more: { weight = max(bar?.weight ?? 0, weight + weightStep) }) {
                 NumberField(value: $weight, label: kind.weightLabel, startsFocused: startsFocused, zeroIsBlank: zeroWeightIsBlank,
@@ -113,8 +114,7 @@ struct SetFields: View {
             if let bar { PlateLoader(bar: bar, sizes: PlateMath.decode(plateSizes), weight: $weight, editBar: editBar) }
             if asksAboutPlates {
                 Button("Takes plates? Enter them per side", systemImage: "circle.circle", action: editBar)
-                    .font(.system(size: 15, weight: .semibold)).foregroundStyle(Color.plateText)
-                    .frame(minHeight: 32)
+                    .buttonStyle(.text)
             }
             stepper(kind.amountLabel, less: { amount = max(0, amount - Double(kind.amountStep)) },
                     more: { amount += Double(kind.amountStep) }) {
@@ -131,12 +131,12 @@ struct SetFields: View {
 
     private func stepper(_ title: String, less: @escaping () -> Void, more: @escaping () -> Void,
                          @ViewBuilder field: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.tight) {
             Text(title).font(.label).foregroundStyle(Color.dim)
-            HStack(spacing: 10) {
+            HStack(spacing: Space.small) {
                 stepButton("minus", "Less", action: less)
                 field()
-                    .font(.numeral(54)).multilineTextAlignment(.center).foregroundStyle(Color.ink)
+                    .numeral(.hero).minimumScaleFactor(0.6).multilineTextAlignment(.center).foregroundStyle(Color.ink)
                     .frame(maxWidth: .infinity)
                 stepButton("plus", "More", action: more)
             }
@@ -145,28 +145,23 @@ struct SetFields: View {
 
     private func stepButton(_ symbol: String, _ label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.system(size: 24, weight: .bold)).foregroundStyle(Color.ink)
-                .frame(width: 84, height: 64)
-                .background(Color.raised, in: .rect(cornerRadius: 14))
+            Image(systemName: symbol).font(.title2.weight(.bold))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.tile(height: 64))
+        .frame(width: 84)
         .buttonRepeatBehavior(.enabled)
         .accessibilityLabel(label)
     }
 
     private var effort: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: Space.tight) {
             Text("Reps left in the tank (optional)").font(.label).foregroundStyle(Color.dim)
-            HStack(spacing: 8) {
+            HStack(spacing: Space.small) {
                 ForEach(0..<5) { value in
                     Button { repsLeft = repsLeft == value ? nil : value } label: {
-                        Text(value == 4 ? "4+" : "\(value)")
-                            .font(.numeral(22))
-                            .foregroundStyle(repsLeft == value ? Color.onPlate : Color.ink)
-                            .frame(maxWidth: .infinity, minHeight: 48)
-                            .background(repsLeft == value ? Color.plate : Color.raised, in: .rect(cornerRadius: 12))
+                        Text(value == 4 ? "4+" : "\(value)").numeral(.small)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.tile(isOn: repsLeft == value))
                     .accessibilityAddTraits(repsLeft == value ? .isSelected : [])
                 }
             }

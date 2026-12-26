@@ -2,7 +2,7 @@
 import Foundation
 import SwiftData
 
-/// Made-up history for screenshots and manual testing. Launch with `-demo`, and `-sessions 2` for fewer than five.
+/// Made-up history for screenshots and manual testing. Launch with `-demo`, and `-sessions 2` for fewer than five (0 for none).
 /// It lives in memory only and is not compiled into release builds.
 @MainActor
 enum DemoData {
@@ -19,12 +19,13 @@ enum DemoData {
             ("Plank", [(0, [40, 35]), (0, [45, 40]), (0, [45, 45]), (0, [50, 45]), (0, [55, 50])], nil),
         ]
         context.exercise(history[0].key)?.notes = "Bench pins at 6. Pinkies on the rings, elbows tucked."
-        let count = UserDefaults.standard.integer(forKey: "sessions")
-        for week in (count > 0 ? max(0, 5 - count) : 0)..<5 {
-            let day = Workout(name: "Demo")
+        let count = UserDefaults.standard.string(forKey: "sessions").flatMap(Int.init) ?? 5
+        for week in max(0, 5 - count)..<5 {
+            let day = Workout(name: "Full Body")
             day.bodyweight = 178
             context.insert(day)
-            day.startedAt = Calendar.current.date(byAdding: .day, value: -7 * (5 - week), to: .now)!
+            let date = Calendar.current.date(byAdding: .day, value: -7 * (5 - week), to: .now)!
+            day.startedAt = Calendar.current.date(bySettingHour: 18, minute: 10, second: 0, of: date)!
             day.endedAt = day.startedAt.addingTimeInterval(3900)
             for (order, lift) in history.enumerated() {
                 guard let exercise = context.exercise(lift.key) else { continue }
@@ -45,6 +46,7 @@ enum DemoData {
             }
         }
         if let first = try? context.fetch(FetchDescriptor<WorkoutTemplate>(sortBy: [SortDescriptor(\.order)])).first {
+            first.name = "Full Body"
             first.items.forEach(context.delete)
             first.items = history.enumerated().map { TemplateItem(exerciseKey: $1.key, sets: $1.sessions[0].1.count, order: $0) }
         }

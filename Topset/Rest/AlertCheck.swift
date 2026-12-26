@@ -65,18 +65,15 @@ struct AlertWarning: View {
                     let page = problem == .alarmsOff ? UIApplication.openSettingsURLString : UIApplication.openNotificationSettingsURLString
                     if let url = URL(string: page) { openURL(url) }
                 } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "bell.slash.fill").font(.system(size: 18, weight: .semibold)).foregroundStyle(Color.plateText)
+                    HStack(spacing: Space.medium) {
+                        Image(systemName: "bell.slash.fill").font(.strong).foregroundStyle(Color.plate)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(problem.message).font(.system(size: 15, weight: .medium)).foregroundStyle(Color.ink)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Text("Open Settings").font(.label).foregroundStyle(Color.plateText)
+                            Text(problem.message).font(.callout.weight(.medium)).foregroundStyle(Color.ink)
+                                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                            Text("Open Settings").font(.label).foregroundStyle(Color.plate)
                         }
-                        Spacer(minLength: 0)
                     }
-                    .padding(12)
-                    .background(Color.surface, in: .rect(cornerRadius: 14))
-                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.plate.opacity(0.6), lineWidth: 1))
+                    .outlined()
                     .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
@@ -150,9 +147,9 @@ struct VibrationHelp: View {
             Section {
                 ForEach(Self.checks, id: \.title) { check in
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(check.title).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.ink)
-                        Text(check.path).font(.system(size: 14, weight: .medium)).foregroundStyle(Color.plateText)
-                        Text(check.detail).font(.system(size: 15)).foregroundStyle(Color.ink.opacity(0.85))
+                        Text(check.title).font(.strong).foregroundStyle(Color.ink)
+                        Text(check.path).font(.label).foregroundStyle(Color.plate)
+                        Text(check.detail).font(.subheadline).foregroundStyle(Color.ink)
                     }
                     .padding(.vertical, 4)
                     .accessibilityElement(children: .combine)

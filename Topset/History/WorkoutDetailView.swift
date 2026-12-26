@@ -25,7 +25,7 @@ struct WorkoutDetailView: View {
             if let workout = found.first { content(workout) }
         }
         .background(Color.ground)
-        .navigationBarTitleDisplayMode(.inline)
+        .titleOnScroll(found.first?.name ?? "")
         .task(id: changes) { if let workout = found.first { records = store.records(in: workout) } }
         .sheet(item: $editing, onDismiss: { afterSheet?(); afterSheet = nil }) { set in
             if let entry = set.entry {
@@ -52,29 +52,30 @@ struct WorkoutDetailView: View {
     }
 
     private func content(_ workout: Workout) -> some View {
-        VStack(alignment: .leading, spacing: 22) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(workout.name).font(.title1).foregroundStyle(Color.ink)
+        VStack(alignment: .leading, spacing: Space.section) {
+            VStack(alignment: .leading, spacing: Space.tight) {
+                Text(workout.name).font(.display).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                 Text(Days.full(workout.startedAt))
                     .foregroundStyle(Color.dim)
             }
             if workout.isRest {
                 Text("Rest day. Nothing to lift.").foregroundStyle(Color.dim)
             } else {
-                WorkoutFigures(workout: workout)
+                WorkoutFigures(sets: workout.doneWorkingSets, time: workout.duration)
             }
             if !workout.notes.isEmpty { Text(workout.notes).foregroundStyle(Color.ink) }
-            VStack(spacing: 10) {
+            VStack(spacing: Space.small) {
                 ForEach(workout.sortedEntries, id: \.uuid) { entry in
                     EntryHistoryCard(entry: entry, note: context.exercise(entry.exerciseKey)?.notes ?? "", records: records) { editing = $0 }
                 }
             }
-            VStack(spacing: 6) {
+            VStack(spacing: Space.small) {
                 if !workout.entries.isEmpty {
                     Text("Tap a set to change or delete it.").font(.subheadline).foregroundStyle(Color.dim)
                 }
                 Button("Delete workout", role: .destructive) { confirmDelete = true }
-                    .foregroundStyle(.red).frame(maxWidth: .infinity, minHeight: 50)
+                    .buttonStyle(.text)
+                    .frame(maxWidth: .infinity)
                     .warns(when: confirmDelete)
                     .confirmationDialog("Delete this workout?", isPresented: $confirmDelete, titleVisibility: .visible) {
                         Button("Delete workout", role: .destructive) {
@@ -87,25 +88,27 @@ struct WorkoutDetailView: View {
                     }
             }
         }
-        .padding(16)
+        .padding(Space.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 /// Working sets and time, in large numerals.
 struct WorkoutFigures: View {
-    let workout: Workout
+    let sets: Int
+    let time: TimeInterval
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 28) {
-            figure("\(workout.doneWorkingSets)", workout.doneWorkingSets == 1 ? "working set" : "working sets")
-            figure("\(max(1, Int(workout.duration / 60)))", workout.duration < 120 ? "minute" : "minutes")
+        let minutes = max(1, Int(time / 60))
+        AdaptiveStack(spacing: Space.section) {
+            figure("\(sets)", sets == 1 ? "working set" : "working sets")
+            figure("\(minutes)", minutes == 1 ? "minute" : "minutes")
         }
     }
 
     private func figure(_ value: String, _ label: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(value).font(.numeral(52)).foregroundStyle(Color.ink)
-            Text(label).foregroundStyle(Color.dim)
+            Text(value).numeral(.hero).foregroundStyle(Color.ink)
+            Text(label).foregroundStyle(Color.dim).lineLimit(1)
         }
         .accessibilityElement(children: .combine)
     }
@@ -119,8 +122,8 @@ private struct EntryHistoryCard: View {
     let edit: (SetEntry) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(entry.exerciseName).font(.cardTitle).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: Space.small) {
+            Text(entry.exerciseName).font(.name).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
             if !entry.notes.isEmpty { Text(entry.notes).foregroundStyle(Color.ink) }
             if !note.isEmpty { PinnedNote(text: note) }
             VStack(spacing: 0) {
@@ -129,27 +132,24 @@ private struct EntryHistoryCard: View {
                 }
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.surface, in: .rect(cornerRadius: 18))
+        .card()
     }
 
     private func row(_ set: SetEntry) -> some View {
         let kinds = records[set.uuid] ?? []
-        return HStack(spacing: 10) {
-            Text(entry.marker(of: set)).font(.numeral(18)).foregroundStyle(Color.dim)
-                .frame(width: 32, height: 32).background(Color.raised, in: .circle)
+        return HStack(spacing: Space.medium) {
+            SetMarker(text: entry.marker(of: set))
             VStack(alignment: .leading, spacing: 0) {
-                Text(Format.set(weight: set.weight, amount: set.amount, kind: entry.kind))
-                    .font(.numeral(26)).foregroundStyle(set.type == .warmup ? Color.dim : Color.ink)
+                SetFigure(weight: set.weight, amount: set.amount, kind: entry.kind)
+                    .foregroundStyle(set.type == .warmup ? Color.dim : Color.ink)
                 if !kinds.isEmpty {
                     Text("PR: " + kinds.map { $0.label(entry.kind) }.joined(separator: ", "))
-                        .font(.label).foregroundStyle(Color.plateText)
+                        .font(.label).foregroundStyle(Color.plate)
                 }
             }
             Spacer(minLength: 0)
             Text(detail(set)).font(.label).foregroundStyle(Color.dim)
-            Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.dim.opacity(0.7))
+            RowChevron()
         }
         .frame(minHeight: 52)
         .contentShape(.rect)

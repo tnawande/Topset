@@ -13,20 +13,19 @@ struct LiftProgressView: View {
             if let lift { content(lift) }
         }
         .background(Color.ground)
-        .navigationBarTitleDisplayMode(.inline)
+        .titleOnScroll(lift?.name ?? "")
         .refreshesWithData { lift = ProgressStore(context: context).lift(key) }
         .overlay {
             if lift == nil {
-                ContentUnavailableView("No sessions yet", systemImage: "chart.line.uptrend.xyaxis",
-                                       description: Text("Finish a workout with this exercise and it shows up here."))
+                EmptyState("No sessions yet", "Finish a workout with this exercise and it shows up here.")
             }
         }
     }
 
     private func content(_ lift: ProgressStore.Lift) -> some View {
-        VStack(alignment: .leading, spacing: 26) {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(lift.name).font(.title1).foregroundStyle(Color.ink)
+        VStack(alignment: .leading, spacing: Space.section) {
+            VStack(alignment: .leading, spacing: Space.edge) {
+                Text(lift.name).font(.display).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                 headline(lift)
                 chart(lift)
             }
@@ -36,7 +35,7 @@ struct LiftProgressView: View {
             if lift.summary.points.count > 1 { sessions(lift) }
             if let point = lift.summary.dots.last?.point, let sum = Strength.working(point, kind: lift.kind) { working(sum, point, lift) }
         }
-        .padding(16)
+        .padding(Space.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
@@ -48,7 +47,7 @@ struct LiftProgressView: View {
         if let dot = dots.first(where: { $0.id == selected }) ?? dots.last {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(Format.number(dot.value.rounded())).font(.numeral(64)).foregroundStyle(Color.ink)
+                    Text(Format.number(dot.value.rounded())).numeral(.hero).foregroundStyle(Color.ink)
                         .contentTransition(.numericText(value: dot.value))
                     Text(lift.summary.unit).foregroundStyle(Color.dim)
                 }
@@ -68,7 +67,7 @@ struct LiftProgressView: View {
     }
 
     @ViewBuilder private func chart(_ lift: ProgressStore.Lift) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: Space.medium) {
             if lift.summary.measure == nil {
                 Text("These sets used different weights, so reps alone can't be compared. "
                     + (lift.kind == .timed ? "" : "Add your bodyweight in Settings and future sessions get an estimated 1RM."))
@@ -80,9 +79,7 @@ struct LiftProgressView: View {
                 }
             }
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.surface, in: .rect(cornerRadius: 18))
+        .card()
     }
 
     // MARK: Plateau
@@ -90,39 +87,46 @@ struct LiftProgressView: View {
     private func stuck(_ plateau: OverloadEngine.Plateau, _ lift: ProgressStore.Lift) -> some View {
         let options = [plateau.deloadWeight.map { "deload to \(Format.weight($0, kind: lift.kind))" },
                        plateau.newLow.flatMap { low in plateau.newHigh.map { "switch to \(low)–\($0) reps" } }].compactMap(\.self)
-        return VStack(alignment: .leading, spacing: 4) {
-            Label("Stuck for \(plateau.flatSessions) sessions at this weight", systemImage: "equal.circle.fill")
-                .font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.ink)
+        return VStack(alignment: .leading, spacing: Space.tight) {
+            StuckLabel(text: "Stuck for \(plateau.flatSessions) sessions at this weight")
             Text(options.isEmpty ? "Try a harder variation, or add a set."
                 : "Next time you do this, you can \(options.joined(separator: " or ")) with one tap.")
                 .font(.subheadline).foregroundStyle(Color.dim)
         }
-        .padding(14)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.plate.opacity(0.6), lineWidth: 1))
+        .outlined()
     }
 
     // MARK: Records and sessions
 
     private func records(_ lift: ProgressStore.Lift) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Records").font(.title2).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: Space.tight) {
+            SectionTitle("Records")
             ForEach(lift.standing, id: \.kind) { record in
-                HStack(alignment: .firstTextBaseline) {
+                AdaptiveStack(spacing: Space.medium) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(record.kind.title(lift.kind)).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.ink)
+                        Text(record.kind.title(lift.kind)).font(.strong).foregroundStyle(Color.ink)
                         Text(detail(record, lift)).font(.subheadline).foregroundStyle(Color.dim)
                     }
-                    Spacer()
-                    Text(value(record, lift)).font(.numeral(26)).foregroundStyle(Color.ink)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    figure(record, lift).foregroundStyle(Color.ink).fixedSize()
                 }
-                .row(minHeight: 58)
+                .ruledRow()
             }
         }
     }
 
-    private func value(_ record: Strength.Standing, _ lift: ProgressStore.Lift) -> String {
-        record.kind == .estimatedMax ? "\(Format.number((record.estimatedMax ?? 0).rounded())) lb" : text(record.set, lift)
+    @ViewBuilder private func figure(_ record: Strength.Standing, _ lift: ProgressStore.Lift) -> some View {
+        if record.kind == .estimatedMax {
+            pounds(record.estimatedMax ?? 0)
+        } else {
+            SetFigure(weight: record.set.weight, amount: record.set.amount, kind: lift.kind)
+        }
+    }
+    private func pounds(_ value: Double) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 3) {
+            Text(Format.number(value.rounded())).numeral(.medium)
+            Text("lb").font(.label).foregroundStyle(Color.dim)
+        }
     }
     private func detail(_ record: Strength.Standing, _ lift: ProgressStore.Lift) -> String {
         let day = record.date.formatted(.dateTime.month(.abbreviated).day().year())
@@ -130,56 +134,48 @@ struct LiftProgressView: View {
     }
 
     private func sessions(_ lift: ProgressStore.Lift) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Every session").font(.title2).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: Space.tight) {
+            SectionTitle("Every session")
             ForEach(lift.summary.points.reversed()) { point in
-                HStack(alignment: .firstTextBaseline) {
+                AdaptiveStack(spacing: Space.medium) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(point.date.formatted(.dateTime.weekday(.abbreviated).month(.abbreviated).day().year())).foregroundStyle(Color.ink)
                         if let kinds = lift.sessionRecords[point.id] {
-                            Text("PR: " + kinds.map { $0.label(lift.kind) }.joined(separator: ", ")).font(.label).foregroundStyle(Color.plateText)
+                            Text("PR: " + kinds.map { $0.label(lift.kind) }.joined(separator: ", ")).font(.label).foregroundStyle(Color.plate)
                         }
                     }
-                    Spacer()
-                    Text(text(point.best, lift)).font(.numeral(22)).foregroundStyle(Color.ink)
-                    if let max = point.estimatedMax {
-                        Text("\(Format.number(max.rounded())) lb").font(.numeral(22)).foregroundStyle(Color.dim).frame(width: 74, alignment: .trailing)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
+                        SetFigure(weight: point.best.weight, amount: point.best.amount, kind: lift.kind).foregroundStyle(Color.ink)
+                        if let max = point.estimatedMax { pounds(max).foregroundStyle(Color.dim).frame(minWidth: 62, alignment: .trailing) }
                     }
+                    .fixedSize()
                 }
-                .row(minHeight: 50)
+                .ruledRow()
             }
             Text(lift.summary.measure == .estimatedMax ? "Best set, then estimated 1RM." : "Best set of each session.")
-                .font(.subheadline).foregroundStyle(Color.dim).padding(.top, 6)
+                .font(.subheadline).foregroundStyle(Color.dim).padding(.top, Space.small)
         }
     }
 
     // MARK: The sum
 
     private func working(_ sum: String, _ point: Strength.Point, _ lift: ProgressStore.Lift) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text("The math").font(.title2).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-            Text(sum).font(.system(size: 20, weight: .semibold).monospacedDigit()).foregroundStyle(Color.ink)
+        VStack(alignment: .leading, spacing: Space.small) {
+            SectionTitle("The math")
+            Text(sum).font(.name.monospacedDigit()).foregroundStyle(Color.ink)
                 .lineLimit(1).minimumScaleFactor(0.7)
             Text("Weight × (1 + reps ÷ 30), using your best set."
                 + (lift.kind == .bodyweight || lift.kind == .assisted ? " Your body is part of the load, so it's in the total." : "")
                 + (point.best.amount > 12 ? " Above about 12 reps this estimate runs high, so read it as a trend." : ""))
                 .font(.subheadline).foregroundStyle(Color.dim)
             NavigationLink("How every number is calculated") { NumbersExplained() }
-                .font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.plateText).frame(minHeight: 44)
+                .buttonStyle(.text)
         }
     }
 
     private func text(_ set: Records.Session.Item, _ lift: ProgressStore.Lift) -> String {
         Format.set(weight: set.weight, amount: set.amount, kind: lift.kind)
-    }
-}
-
-private extension View {
-    func row(minHeight: CGFloat) -> some View {
-        padding(.vertical, 8)
-            .frame(minHeight: minHeight)
-            .accessibilityElement(children: .combine)
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.hairline).frame(height: 0.5) }
     }
 }
 

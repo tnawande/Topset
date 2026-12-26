@@ -31,7 +31,7 @@ struct StrengthChart: View {
                         .symbol { DotMark(isLarge: dot.id == selected || dots.count == 1) }
                         .annotation(position: .top, spacing: 5, overflowResolution: .init(x: .fit(to: .chart), y: .disabled)) {
                             if isSparse ? labelled.contains(index) : index == dots.count - 1 {
-                                Text(Format.number(dot.value.rounded())).font(.numeral(20)).foregroundStyle(Color.ink)
+                                Text(Format.number(dot.value.rounded())).numeral(.small).foregroundStyle(Color.ink)
                             }
                         }
                         .accessibilityLabel(Days.long(dot.point.date))
@@ -65,6 +65,8 @@ struct StrengthChart: View {
         }
         .sensoryFeedback(.selection, trigger: selected) { _, new in new != nil }
         .frame(height: dots.count == 1 ? 150 : 220)
+        // Dates have to fit side by side under the dots. The list below the chart has the same numbers at full size.
+        .dynamicTypeSize(...DynamicTypeSize.xLarge)
     }
 
     /// The date, and the set when there's room, centred under each dot. Axis labels would sit beside it, or on days without a session.
@@ -73,7 +75,7 @@ struct StrengthChart: View {
             ForEach(labelled.sorted(), id: \.self) { index in
                 if let x = chart.position(forX: dots[index].point.date) {
                     VStack(spacing: 1) {
-                        if isSparse { Text(set(dots[index])).font(.system(size: 14, weight: .semibold)).foregroundStyle(Color.ink) }
+                        if isSparse { Text(set(dots[index])).font(.footnote.weight(.semibold)).foregroundStyle(Color.ink) }
                         Text(dots[index].point.date, format: isLong ? .dateTime.month(.abbreviated).year() : .dateTime.month(.abbreviated).day())
                             .font(.label).foregroundStyle(Color.dim)
                     }

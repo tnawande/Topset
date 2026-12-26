@@ -11,48 +11,47 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section {
-                    HStack {
-                        Text("Bodyweight")
-                        Spacer()
-                        NumberField(value: $bodyweight, label: "Bodyweight in pounds")
-                            .multilineTextAlignment(.trailing).font(.numeral(22)).frame(width: 90)
-                        Text("lb").foregroundStyle(Color.dim)
-                    }
-                } footer: {
-                    Text("Used to estimate your 1RM on pull-ups, dips and assisted machines. Leave it at 0 to skip that.")
-                }
-                RestSection()
-                Section {
-                    HStack(spacing: 6) {
-                        ForEach(PlateMath.allSizes, id: \.self) { size in
-                            let sizes = PlateMath.decode(plateSizes), isOn = sizes.contains(size)
-                            Button {
-                                plateSizes = PlateMath.encode(isOn ? sizes.filter { $0 != size } : sizes + [size])
-                            } label: {
-                                Text(Format.number(size)).font(.numeral(18)).lineLimit(1).minimumScaleFactor(0.7)
-                                    .foregroundStyle(isOn ? Color.onPlate : Color.dim)
-                                    .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(isOn ? Color.plate : Color.raised, in: .rect(cornerRadius: 10))
-                            }
-                            .accessibilityLabel("\(Format.number(size)) pound plates")
-                            .accessibilityAddTraits(isOn ? .isSelected : [])
+                Group {
+                    Section {
+                        HStack {
+                            Text("Bodyweight")
+                            Spacer()
+                            NumberField(value: $bodyweight, label: "Bodyweight in pounds")
+                                .multilineTextAlignment(.trailing).numeral(.small).frame(width: 90)
+                            Text("lb").foregroundStyle(Color.dim)
                         }
+                    } footer: {
+                        Text("Used to estimate your 1RM on pull-ups, dips and assisted machines. Leave it at 0 to skip that.")
                     }
-                    .buttonStyle(.plain)
-                    .sensoryFeedback(.selection, trigger: plateSizes)
-                } header: { Text("Plates at your gym") } footer: {
-                    Text("Used to show what to load on each side.")
+                    RestSection()
+                    Section {
+                        HStack(spacing: 6) {
+                            ForEach(PlateMath.allSizes, id: \.self) { size in
+                                let sizes = PlateMath.decode(plateSizes), isOn = sizes.contains(size)
+                                Button {
+                                    plateSizes = PlateMath.encode(isOn ? sizes.filter { $0 != size } : sizes + [size])
+                                } label: {
+                                    Text(Format.number(size)).numeral(.small)
+                                }
+                                .buttonStyle(.tile(isOn: isOn))
+                                .accessibilityLabel("\(Format.number(size)) pound plates")
+                                .accessibilityAddTraits(isOn ? .isSelected : [])
+                            }
+                        }
+                        .sensoryFeedback(.selection, trigger: plateSizes)
+                    } header: { Text("Plates at your gym") } footer: {
+                        Text("Used to show what to load on each side.")
+                    }
+                    Section {
+                        Toggle("Log warm-up sets", isOn: $logsWarmups).tint(Color.plate)
+                    } footer: {
+                        Text("Adds a Warm-up button to your workouts. Warm-ups never count toward targets. Any you've already logged stay in History either way.")
+                    }
+                    BackupSection()
                 }
-                Section {
-                    Toggle("Log warm-up sets", isOn: $logsWarmups).tint(Color.plate)
-                } footer: {
-                    Text("Adds a Warm-up button to your workouts. Warm-ups never count toward targets. Any you've already logged stay in History either way.")
-                }
-                BackupSection()
+                .listRowBackground(Color.surface)
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.ground)
+            .onGround()
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }

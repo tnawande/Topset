@@ -5,18 +5,9 @@ import SwiftUI
 struct PinnedNote: View {
     let text: String
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Image(systemName: "pin.fill").font(.system(size: 13)).foregroundStyle(Color.plateText)
-            Text(text).font(.system(size: 16, weight: .medium)).foregroundStyle(Color.ink)
-                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(minHeight: 44)
-        .background(Color.raised, in: .rect(cornerRadius: 12))
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Pinned note: \(text)")
+        CueRow(icon: "pin.fill", text: text)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Pinned note: \(text)")
     }
 }
 
@@ -31,10 +22,10 @@ struct PinnedNoteEditor: View {
     var body: some View {
         NavigationStack {
             TextField("Seat 4, thumbless grip, elbows in", text: $text, axis: .vertical)
-                .font(.system(size: 19)).lineLimit(3...8).focused($focused)
-                .padding(14)
-                .background(Color.raised, in: .rect(cornerRadius: 14))
-                .padding(16)
+                .lineLimit(3...8).focused($focused)
+                .padding(Space.edge)
+                .background(Color.raised, in: .rect(cornerRadius: Radius.control))
+                .padding(Space.edge)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .background(Color.surface)
                 .navigationTitle(exercise.name)

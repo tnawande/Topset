@@ -20,6 +20,7 @@ struct EntryCard: View {
     let isOpen: Bool
     let actions: Actions
     @Environment(\.modelContext) private var context
+    @Environment(\.dynamicTypeSize) private var textSize
     /// A query, not a one-off fetch, so edits to the pinned note show up straight away.
     @Query private var exercises: [Exercise]
     @AppStorage(SetType.warmupSetting) private var logsWarmups = false
@@ -33,14 +34,16 @@ struct EntryCard: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: Space.medium) {
             header
             if isOpen {
-                if let note = exercises.first?.notes, !note.isEmpty {
-                    Button(action: actions.note) { PinnedNote(text: note) }.buttonStyle(.plain).accessibilityHint("Edits the note")
-                }
                 target
-                plateGuide
+                VStack(alignment: .leading, spacing: 0) {
+                    if let note = exercises.first?.notes, !note.isEmpty {
+                        Button(action: actions.note) { PinnedNote(text: note) }.buttonStyle(.plain).accessibilityHint("Edits the note")
+                    }
+                    plateGuide
+                }
                 if entry.plateauSessions > 0 { plateau }
                 VStack(spacing: 0) {
                     let sets = entry.sortedSets
@@ -49,16 +52,15 @@ struct EntryCard: View {
                                isNext: set === entry.nextSet, actions: actions)
                     }
                 }
-                HStack(spacing: 8) {
+                AdaptiveStack {
                     Button("Add set") { actions.addSet(.normal) }
                     if logsWarmups { Button("Warm-up") { actions.addSet(.warmup) }.accessibilityLabel("Add warm-up") }
                     Button("Drop set") { actions.addSet(.drop) }.accessibilityLabel("Add drop set")
                 }
-                .buttonStyle(QuietButtonStyle())
+                .buttonStyle(.quiet)
             }
         }
-        .padding(14)
-        .background(Color.surface, in: .rect(cornerRadius: 18))
+        .card()
         .contentShape(.rect)
         .onTapGesture { if !isOpen { actions.open() } }
         .task(id: entry.uuid) {
@@ -68,41 +70,48 @@ struct EntryCard: View {
     }
 
     private var header: some View {
-        HStack(alignment: .center, spacing: 10) {
-            VStack(alignment: .leading, spacing: 5) {
+        AdaptiveStack {
+            VStack(alignment: .leading, spacing: Space.tight) {
                 Text(entry.exerciseName)
-                    .font(.cardTitle).foregroundStyle(entry.isComplete && !isOpen ? Color.dim : Color.ink)
-                    .lineLimit(isOpen ? 2 : 1)
+                    .font(.name).foregroundStyle(entry.isComplete && !isOpen ? Color.dim : Color.ink)
                 if !isOpen {
-                    Text(summary).font(.label).foregroundStyle(Color.dim).lineLimit(1)
+                    Text(summary).font(.label).foregroundStyle(Color.dim).lineLimit(2)
                 }
             }
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(isOpen ? .isHeader : .isButton)
-            Spacer(minLength: 0)
-            PlateProgress(entry: entry)
-            Menu {
-                Button("Pinned note", systemImage: "pin", action: actions.note)
-                Button("Swap exercise", systemImage: "arrow.left.arrow.right", action: actions.swap)
-                Button("Rep range and increment", systemImage: "slider.horizontal.3", action: actions.settings)
-                if entry.kind == .weighted {
-                    Button("Plates and starting weight", systemImage: "circle.circle", action: actions.plates)
-                }
-                if let exercise = exercises.first {
-                    Menu("Rest: \(Format.clock(exercise.restSeconds))", systemImage: "timer") {
-                        Picker("Rest", selection: Binding(get: { exercise.restSeconds }, set: { actions.rest($0) })) {
-                            ForEach(Self.restChoices(including: exercise.restSeconds), id: \.self) { Text(Format.clock($0)).tag($0) }
-                        }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 0) {
+                PlateProgress(entry: entry)
+                if textSize.isAccessibilitySize { Spacer() }
+                options
+            }
+        }
+    }
+
+    private var options: some View {
+        Menu {
+            Button("Pinned note", systemImage: "pin", action: actions.note)
+            Button("Swap exercise", systemImage: "arrow.left.arrow.right", action: actions.swap)
+            Button("Rep range and increment", systemImage: "slider.horizontal.3", action: actions.settings)
+            if entry.kind == .weighted {
+                Button("Plates and starting weight", systemImage: "circle.circle", action: actions.plates)
+            }
+            if let exercise = exercises.first {
+                Menu("Rest: \(Format.clock(exercise.restSeconds))", systemImage: "timer") {
+                    Picker("Rest", selection: Binding(get: { exercise.restSeconds }, set: { actions.rest($0) })) {
+                        ForEach(Self.restChoices(including: exercise.restSeconds), id: \.self) { Text(Format.clock($0)).tag($0) }
                     }
                 }
-                Button("How to do it", systemImage: "photo", action: actions.howTo)
-                Button("Remove", systemImage: "trash", role: .destructive, action: actions.remove)
-            } label: {
-                Image(systemName: "ellipsis").font(.system(size: 18, weight: .bold))
-                    .foregroundStyle(Color.dim).frame(width: 44, height: 44).contentShape(.rect)
             }
-            .accessibilityLabel("Options for \(entry.exerciseName)")
+            Button("How to do it", systemImage: "photo", action: actions.howTo)
+            Button("Remove", systemImage: "trash", role: .destructive, action: actions.remove)
+        } label: {
+            Image(systemName: "ellipsis").font(.body.weight(.bold))
+                .foregroundStyle(Color.dim).frame(width: 44, height: 44, alignment: .trailing).contentShape(.rect)
         }
+        .tint(nil)
+        .accessibilityLabel("Options for \(entry.exerciseName)")
     }
 
     private var summary: String {
@@ -118,28 +127,23 @@ struct EntryCard: View {
     }
 
     private var target: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Space.tight) {
             if let weight = entry.targetWeight {
-                Text(targetHeadline(weight)).font(.title2).foregroundStyle(Color.plateText)
+                Text(targetHeadline(weight)).font(.heading).foregroundStyle(Color.plate)
             }
-            Text(entry.targetReason).font(.system(size: 15)).foregroundStyle(Color.ink.opacity(0.85))
+            Text(entry.targetReason).font(.subheadline).foregroundStyle(Color.ink)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Target. \(entry.targetReason)")
+        .accessibilityLabel(["Target", entry.targetWeight.map(targetHeadline), entry.targetReason].compactMap(\.self).joined(separator: ". "))
     }
 
     /// What to put on the bar for the next set. Tapping it opens the starting weight.
     @ViewBuilder private var plateGuide: some View {
         if let bar = exercises.first?.bar, let weight = entry.nextSet?.weight ?? entry.targetWeight, weight > 0 {
             Button(action: actions.plates) {
-                Label(PlateMath.guide(for: weight, bar: bar, sizes: PlateMath.decode(plateSizes))
-                      + (weight < bar.weight ? " Tap to set yours." : ""), systemImage: "circle.circle")
-                    .font(.system(size: 15, weight: .medium)).monospacedDigit().foregroundStyle(Color.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 12).padding(.vertical, 10)
-                    .background(Color.raised, in: .rect(cornerRadius: 12))
+                CueRow(icon: "circle.circle", text: PlateMath.guide(for: weight, bar: bar, sizes: PlateMath.decode(plateSizes))
+                       + (weight < bar.weight ? " Tap to set yours." : ""))
             }
             .buttonStyle(.plain)
             .accessibilityHint("Changes the starting weight")
@@ -156,13 +160,12 @@ struct EntryCard: View {
     }
 
     private var plateau: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Stuck for \(entry.plateauSessions) sessions at this weight")
-                .font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.ink)
+        VStack(alignment: .leading, spacing: Space.small) {
+            StuckLabel(text: "Stuck for \(entry.plateauSessions) sessions at this weight")
             if entry.deloadWeight == nil && entry.plateauLow == nil {
                 Text("Try a harder variation, or add a set.").font(.subheadline).foregroundStyle(Color.dim)
             }
-            HStack(spacing: 8) {
+            AdaptiveStack {
                 if let weight = entry.deloadWeight {
                     Button("Deload to \(Format.shortWeight(weight, kind: entry.kind))", action: actions.deload)
                 }
@@ -170,10 +173,9 @@ struct EntryCard: View {
                     Button("Try \(low)–\(high) reps", action: actions.newRange)
                 }
             }
-            .buttonStyle(QuietButtonStyle())
+            .buttonStyle(.quiet)
         }
-        .padding(12)
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.plate.opacity(0.6), lineWidth: 1))
+        .outlined()
     }
 
     private func previous(_ set: SetEntry) -> String? {
@@ -198,35 +200,31 @@ private struct SetRow: View {
     let actions: EntryCard.Actions
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: Space.small) {
             typeMenu
-            Button { actions.edit(set) } label: {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        if kind != .timed || set.weight > 0 {
-                            Text(needsWeight ? "–" : Format.shortWeight(set.weight, kind: kind)).font(.numeral(32))
-                                .contentTransition(.numericText(value: set.weight))
-                            Text("×").font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.dim)
-                        }
-                        Text(set.amount == 0 ? "–" : Format.amount(set.amount, kind: kind)).font(.numeral(32))
-                            .contentTransition(.numericText(value: Double(set.amount)))
+            AdaptiveStack(spacing: 0) {
+                Button { actions.edit(set) } label: {
+                    VStack(alignment: .leading, spacing: 0) {
+                        SetFigure(weight: kind == .timed && set.weight == 0 ? nil : needsWeight ? "–" : Format.shortWeight(set.weight, kind: kind),
+                                  amount: set.amount == 0 ? "–" : Format.amount(set.amount, kind: kind), size: .large)
+                            .contentTransition(.numericText())
+                            .foregroundStyle(set.type == .warmup ? Color.dim : Color.ink)
+                        if let last { Text(last).font(.label).foregroundStyle(Color.dim).lineLimit(1) }
                     }
-                    .foregroundStyle(set.type == .warmup ? Color.dim : Color.ink)
-                    if let last { Text(last).font(.label).foregroundStyle(Color.dim) }
+                    .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
+                    .contentShape(.rect)
                 }
-                .frame(maxWidth: .infinity, minHeight: 58, alignment: .leading)
-                .contentShape(.rect)
+                .accessibilityLabel("\(spokenName), \(needsWeight ? "no weight yet" : Format.weight(set.weight, kind: kind)), \(set.amount == 0 ? "no" : "\(set.amount)") \(kind.amountLabel.lowercased())\(set.amount == 0 ? " yet" : "")")
+                .accessibilityHint("Edits this set")
+                if set.isDone && set.type == .normal { effort }
             }
-            .accessibilityLabel("\(spokenName), \(needsWeight ? "no weight yet" : Format.weight(set.weight, kind: kind)), \(set.amount == 0 ? "no" : "\(set.amount)") \(kind.amountLabel.lowercased())\(set.amount == 0 ? " yet" : "")")
-            .accessibilityHint("Edits this set")
-            if set.isDone && set.type == .normal { effort }
             Button { actions.toggle(set) } label: {
                 Image(systemName: "checkmark")
                     .font(.system(size: 20, weight: .heavy))
                     .symbolEffect(.bounce, value: set.isDone)
-                    .foregroundStyle(set.isDone ? Color.onPlate : Color.dim)
-                    .frame(width: 58, height: 48)
-                    .background(set.isDone ? Color.plate : Color.raised, in: .rect(cornerRadius: 12))
+                    .foregroundStyle(set.isDone ? Color.onPlate : isNext ? Color.plate : Color.dim)
+                    .frame(width: 60, height: 48)
+                    .background(set.isDone ? Color.plate : Color.raised, in: .rect(cornerRadius: Radius.control))
                     .frame(minHeight: 58)
                     .contentShape(.rect)
             }
@@ -254,11 +252,8 @@ private struct SetRow: View {
                 ForEach(SetType.choices(warmups: offersWarmup, for: set.type)) { Text($0.label).tag($0) }
             }
         } label: {
-            Text(marker).font(.numeral(20))
-                .foregroundStyle(isNext ? Color.plateText : Color.dim)
-                .frame(width: 34, height: 34)
-                .background(Color.raised, in: .circle)
-                .frame(width: 40, height: 58)
+            SetMarker(text: marker, isNext: isNext)
+                .frame(width: 44, height: 58, alignment: .leading)
                 .contentShape(.rect)
         }
         .accessibilityLabel("Set type")
@@ -284,21 +279,16 @@ private struct SetRow: View {
     }
 }
 
-/// Progress drawn as plates sliding onto a bar: one plate per working set, yellow once done.
+/// Progress drawn as plates on a bar: one per working set, yellow once done.
 struct PlateProgress: View {
     let entry: WorkoutEntry
     var body: some View {
         let sets = entry.workingSets
         HStack(spacing: 3) {
-            ForEach(sets, id: \.uuid) { set in
-                RoundedRectangle(cornerRadius: 2)
-                    .fill(set.isDone ? Color.plate : Color.raised)
-                    .overlay(RoundedRectangle(cornerRadius: 2).stroke(set.isDone ? .clear : Color.dim.opacity(0.5), lineWidth: 1))
-                    .frame(width: 7, height: set.type == .drop ? 16 : 26)
-            }
+            ForEach(sets, id: \.uuid) { Plate(isLoaded: $0.isDone, height: $0.type == .drop ? 16 : 26) }
         }
         .padding(.horizontal, 7)
-        .background { Capsule().fill(Color.dim.opacity(0.5)).frame(height: 3) }
+        .background { Capsule().fill(Color.hairline).frame(height: 3) }
         .accessibilityElement()
         .accessibilityLabel("\(sets.filter(\.isDone).count) of \(sets.count) sets done")
     }

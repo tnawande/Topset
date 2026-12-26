@@ -24,16 +24,13 @@ struct TodayView: View {
 
     var body: some View {
         ScrollView {
-            AlertWarning(gap: 20)
-            VStack(alignment: .leading, spacing: 28) {
+            AlertWarning(gap: Space.edge)
+            VStack(alignment: .leading, spacing: Space.section) {
                 if let workout = active.first { resume(workout) } else if let selected { hero(selected) }
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 0) {
                     HStack {
-                        Text("Your days").font(.title2).foregroundStyle(Color.ink)
-                        Spacer()
-                        NavigationLink("Edit") { TemplateListView() }
-                            .font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.plateText)
-                            .frame(minWidth: 44, minHeight: 44)
+                        SectionTitle("Your days")
+                        NavigationLink("Edit") { TemplateListView() }.buttonStyle(.text).accessibilityLabel("Edit your days")
                     }
                     ForEach(templates, id: \.uuid) { dayRow($0) }
                 }
@@ -43,13 +40,14 @@ struct TodayView: View {
                         started += 1
                         openWorkout()
                     }
-                    .buttonStyle(QuietButtonStyle())
+                    .buttonStyle(.quiet)
                 }
             }
         }
-        .contentMargins(16, for: .scrollContent)
+        .contentMargins(Space.edge, for: .scrollContent)
         .background(Color.ground)
         .navigationTitle(clock.now.formatted(.dateTime.weekday(.wide).day().month(.abbreviated)))
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button("Settings", systemImage: "gearshape") { settings = true } }
         .sheet(isPresented: $settings) { SettingsView() }
         .sensoryFeedback(.success, trigger: restLogged)
@@ -58,10 +56,8 @@ struct TodayView: View {
     }
 
     private func hero(_ template: WorkoutTemplate) -> some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Text(template.name)
-                .font(.numeral(58)).foregroundStyle(Color.ink)
-                .lineLimit(1).minimumScaleFactor(0.5)
+        VStack(alignment: .leading, spacing: Space.edge) {
+            heroName(template.name)
             if template.isRest {
                 Text("Nothing to lift. Log it so tomorrow's day lines up.").foregroundStyle(Color.dim)
                 Button("Log rest day") {
@@ -69,15 +65,17 @@ struct TodayView: View {
                     chosen = nil
                     restLogged += 1
                 }
-                .buttonStyle(PlateButtonStyle())
+                .buttonStyle(.plate)
             } else {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: Space.small) {
                     ForEach(template.sortedItems, id: \.persistentModelID) { item in
                         if let exercise = context.exercise(item.exerciseKey) {
-                            HStack(spacing: 10) {
-                                Text("\(item.sets)").font(.numeral(20)).foregroundStyle(Color.dim).frame(width: 16)
-                                Text(exercise.name).font(.system(size: 16)).foregroundStyle(Color.ink).lineLimit(1)
+                            HStack(alignment: .firstTextBaseline, spacing: Space.medium) {
+                                Text("\(item.sets)").numeral(.small).foregroundStyle(Color.dim)
+                                Text(exercise.name).foregroundStyle(Color.ink)
                             }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("\(exercise.name), \(Format.count(item.sets, "set"))")
                         }
                     }
                 }
@@ -87,39 +85,42 @@ struct TodayView: View {
                     started += 1
                     openWorkout()
                 }
-                .buttonStyle(PlateButtonStyle())
+                .buttonStyle(.plate)
             }
         }
     }
 
+    /// The biggest thing on the screen: what you're training.
+    private func heroName(_ name: String) -> some View {
+        Text(name).numeral(.hero).foregroundStyle(Color.ink).lineLimit(2).minimumScaleFactor(0.6).accessibilityAddTraits(.isHeader)
+    }
+
     private func resume(_ workout: Workout) -> some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(workout.name).font(.numeral(58)).foregroundStyle(Color.ink).lineLimit(1).minimumScaleFactor(0.5)
+        VStack(alignment: .leading, spacing: Space.edge) {
+            heroName(workout.name)
             HStack(spacing: 6) {
                 Text("Started")
                 Text(workout.startedAt, style: .relative)
                 Text("ago")
             }
             .foregroundStyle(Color.dim)
-            Button("Resume workout", action: openWorkout).buttonStyle(PlateButtonStyle())
+            Button("Resume workout", action: openWorkout).buttonStyle(.plate)
         }
     }
 
     private func dayRow(_ template: WorkoutTemplate) -> some View {
         let isSelected = active.isEmpty && template === selected
         return Button { chosen = template.uuid } label: {
-            HStack(spacing: 14) {
-                Capsule().fill(isSelected ? Color.plate : Color.raised).frame(width: 8, height: 34)
-                Text(template.name).font(.cardTitle).foregroundStyle(Color.ink)
-                Spacer()
-                Text(template.lastUsed.map { Days.ago($0, now: clock.now) } ?? "Not done yet").font(.label).foregroundStyle(Color.dim)
+            HStack(spacing: Space.medium) {
+                Plate(isLoaded: isSelected)
+                Text(template.name).font(.name).foregroundStyle(Color.ink).multilineTextAlignment(.leading)
+                Spacer(minLength: Space.small)
+                if let day = template.lastUsed { Text(Days.ago(day, now: clock.now)).font(.label).foregroundStyle(Color.dim) }
             }
-            .frame(minHeight: 56)
-            .contentShape(.rect)
+            .ruledRow()
         }
         .buttonStyle(.plain)
         .disabled(!active.isEmpty)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
-        .overlay(alignment: .bottom) { Rectangle().fill(Color.hairline).frame(height: 0.5) }
     }
 }

@@ -38,7 +38,7 @@ struct ExercisePhoto: View {
             if let image {
                 Image(uiImage: image).resizable().scaledToFill()
             } else if name == nil {
-                Text(fallback.prefix(2).uppercased()).font(.numeral(22)).foregroundStyle(Color.dim)
+                Text(fallback.prefix(2).uppercased()).numeral(.medium).foregroundStyle(Color.dim)
             }
         }
         .task(id: name) {

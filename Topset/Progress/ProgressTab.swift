@@ -13,7 +13,7 @@ struct ProgressTab: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: Space.section) {
                     if !data.isEmpty {
                         Picker("Show", selection: $section) {
                             ForEach(Section.allCases, id: \.self) { Text($0.rawValue) }
@@ -25,15 +25,10 @@ struct ProgressTab: View {
                         }
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity)
+                .padding([.horizontal, .bottom], Space.edge)
             }
-            .overlay {
-                if data.isEmpty {
-                    ContentUnavailableView("No progress yet", systemImage: "chart.line.uptrend.xyaxis",
-                                           description: Text("Finish a workout and your numbers show up here."))
-                }
-            }
+            .overlay { if data.isEmpty { EmptyState("No numbers yet", "Finish a workout to see your estimated 1RMs and weekly sets. PRs start with the second one.") } }
             .background(Color.ground)
             .navigationTitle("Progress")
             .toolbar {
@@ -58,81 +53,73 @@ private struct StrengthList: View {
     let now: Date
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 28) {
+        VStack(alignment: .leading, spacing: Space.section) {
             if !data.records.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Latest PRs").font(.title2).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: Space.tight) {
+                    SectionTitle("Latest PRs")
                     ForEach(data.records.prefix(3)) { record in
                         NavigationLink(value: record.key) { row(record) }.buttonStyle(.plain)
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .firstTextBaseline) {
-                    Text("Your lifts").font(.title2).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
-                    Spacer()
-                    if data.lifts.contains(where: { $0.summary.measure == .estimatedMax }) {
-                        Text("Est. 1RM").font(.label).foregroundStyle(Color.dim)
-                    }
-                }
+            VStack(alignment: .leading, spacing: Space.tight) {
+                SectionTitle("Your lifts", trailing: data.lifts.contains { $0.summary.measure == .estimatedMax } ? "Est. 1RM" : nil)
                 ForEach(data.lifts) { lift in
                     NavigationLink(value: lift.key) { row(lift) }.buttonStyle(.plain)
                 }
                 if data.records.isEmpty {
                     Text("A PR has to beat an earlier session, so your first ones can come next time.")
-                        .font(.subheadline).foregroundStyle(Color.dim).padding(.top, 10)
+                        .font(.subheadline).foregroundStyle(Color.dim).padding(.top, Space.small)
                 }
             }
         }
     }
 
     private func row(_ record: ProgressStore.NewRecord) -> some View {
-        HStack(spacing: 12) {
+        AdaptiveStack(spacing: Space.medium) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(record.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(1)
-                Text(record.text).font(.subheadline).foregroundStyle(Color.plateText)
+                Text(record.name).font(.strong).foregroundStyle(Color.ink)
+                Text(record.text).font(.subheadline).foregroundStyle(Color.plate)
             }
-            Spacer(minLength: 0)
+            .frame(maxWidth: .infinity, alignment: .leading)
             Text(Days.ago(record.date, now: now)).font(.label).foregroundStyle(Color.dim)
         }
-        .listRow(minHeight: 56)
+        .multilineTextAlignment(.leading)
+        .ruledRow()
     }
 
     private func row(_ lift: ProgressStore.Lift) -> some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text(lift.name).font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.ink).lineLimit(2)
+        AdaptiveStack(spacing: Space.medium) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(lift.name).font(.strong).foregroundStyle(Color.ink)
                 if let latest = lift.latest {
                     Text("\(Format.set(weight: latest.best.weight, amount: latest.best.amount, kind: lift.kind)), "
                         + Days.ago(latest.date, now: now).lowercased())
                         .font(.subheadline).foregroundStyle(Color.dim)
                 }
                 if let plateau = lift.plateau {
-                    Label("Stuck for \(plateau.flatSessions) sessions", systemImage: "equal.circle.fill")
-                        .font(.label).foregroundStyle(Color.plateText)
+                    HStack(spacing: Space.tight) {
+                        Image(systemName: "equal.circle.fill")
+                        Text("Stuck for \(plateau.flatSessions) sessions")
+                    }
+                    .font(.label).foregroundStyle(Color.plate)
                 }
             }
-            Spacer(minLength: 0)
-            if lift.summary.dots.count > 1 { Sparkline(summary: lift.summary) }
-            if let last = lift.summary.dots.last {
-                HStack(alignment: .firstTextBaseline, spacing: 3) {
-                    Text(Format.number(last.value.rounded())).font(.numeral(28)).foregroundStyle(Color.ink)
-                    Text(lift.summary.shortUnit).font(.label).foregroundStyle(Color.dim)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: Space.medium) {
+                if lift.summary.dots.count > 1 { Sparkline(summary: lift.summary) }
+                if let last = lift.summary.dots.last {
+                    HStack(alignment: .firstTextBaseline, spacing: 3) {
+                        Text(Format.number(last.value.rounded())).numeral(.medium).foregroundStyle(Color.ink)
+                        Text(lift.summary.shortUnit).font(.label).foregroundStyle(Color.dim)
+                    }
+                    .fixedSize()
+                    .frame(minWidth: 62, alignment: .trailing)
                 }
-                .frame(minWidth: 62, alignment: .trailing)
             }
         }
-        .listRow(minHeight: 68)
-    }
-}
-
-private extension View {
-    func listRow(minHeight: CGFloat) -> some View {
-        padding(.vertical, 8)
-            .frame(minHeight: minHeight)
-            .contentShape(.rect)
-            .accessibilityElement(children: .combine)
-            .overlay(alignment: .bottom) { Rectangle().fill(Color.hairline).frame(height: 0.5) }
+        .multilineTextAlignment(.leading)
+        .ruledRow(minHeight: 68)
     }
 }
 

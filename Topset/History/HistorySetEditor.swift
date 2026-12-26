@@ -11,6 +11,7 @@ struct HistorySetEditor: View {
     let onChange: (Change) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
     @AppStorage(SetType.warmupSetting) private var logsWarmups = false
     @State private var weight: Double
     @State private var amount: Double
@@ -40,18 +41,19 @@ struct HistorySetEditor: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 18) {
+                VStack(alignment: .leading, spacing: Space.edge) {
+                    Text(title).font(.heading).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                     Picker("Set type", selection: $type) {
                         ForEach(SetType.choices(warmups: logsWarmups, for: original.type)) { Text($0.label).tag($0) }
                     }
                     .pickerStyle(.segmented)
                     SetFields(kind: entry.kind, step: step, asksEffort: type == .normal,
                               weight: $weight, amount: $amount, repsLeft: $repsLeft)
-                    HStack(spacing: 10) {
+                    HStack(spacing: Space.small) {
                         Button("Delete set", systemImage: "trash", role: .destructive) { confirmDelete = true }
                             .labelStyle(.iconOnly)
-                            .buttonStyle(QuietButtonStyle())
-                            .frame(width: 58)
+                            .buttonStyle(.quiet)
+                            .frame(width: 60)
                             .warns(when: confirmDelete)
                             .confirmationDialog(isLastSet ? "Delete this workout?" : "Delete \(before)?", isPresented: $confirmDelete, titleVisibility: .visible) {
                                 Button(isLastSet ? "Delete workout" : "Delete set", role: .destructive) { finish(.delete) }
@@ -59,7 +61,7 @@ struct HistorySetEditor: View {
                                 Text((isLastSet ? "This is its only set. " : "") + "This can't be undone. Your targets and PRs are worked out again.")
                             }
                         Button("Save changes") { confirmSave = true }
-                            .buttonStyle(PlateButtonStyle())
+                            .buttonStyle(.plate)
                             .disabled(!hasChanged || !isValid)
                             .confirmationDialog(before == after ? "Save changes to this set?" : "Change \(before) to \(after)?",
                                                 isPresented: $confirmSave, titleVisibility: .visible) {
@@ -69,15 +71,15 @@ struct HistorySetEditor: View {
                             } message: { Text("Your targets and PRs are worked out again.") }
                     }
                 }
-                .padding(16)
+                .padding(Space.edge)
             }
             .scrollBounceBehavior(.basedOnSize)
             .background(Color.surface)
-            .navigationTitle(title)
+            .navigationTitle("Change set")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
-        .presentationDetents([.height(type == .normal ? 530 : 440), .large])
+        .presentationDetents(textSize > .xLarge ? [.large] : [.height(type == .normal ? 590 : 500), .large])
         .interactiveDismissDisabled(hasChanged)
     }
 

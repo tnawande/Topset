@@ -4,7 +4,7 @@ import SwiftUI
 struct NumbersExplained: View {
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: Space.section) {
                 part("Estimated 1RM", "The most you could probably lift once, worked out from a normal set.",
                      example: "weight × (1 + reps ÷ 30)\n185 × (1 + 6 ÷ 30) = 222 lb",
                      "It's called the Epley formula. It makes sets with different weights and reps comparable. A single rep is already a 1RM, so it stays as it is. The estimate is best up to about 10 reps and runs high above 12.")
@@ -24,7 +24,7 @@ struct NumbersExplained: View {
                 part("What's left out", "Warm-ups never count. Drop sets count toward weekly sets, but not toward strength, because they're lighter on purpose.",
                      "Only finished workouts are used. Nothing here is stored, so if you fix or delete a set, every number is worked out again.")
             }
-            .padding(16)
+            .padding(Space.edge)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(Color.ground)
@@ -33,13 +33,13 @@ struct NumbersExplained: View {
     }
 
     private func part(_ title: String, _ lead: String, example: String? = nil, _ detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(.title2).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+        VStack(alignment: .leading, spacing: Space.small) {
+            SectionTitle(title)
             Text(lead).foregroundStyle(Color.ink)
             if let example {
-                Text(example).font(.system(size: 16, weight: .semibold).monospacedDigit()).foregroundStyle(Color.ink).lineSpacing(4)
-                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Color.surface, in: .rect(cornerRadius: 12))
+                Text(example).font(.callout.weight(.semibold).monospacedDigit()).foregroundStyle(Color.ink).lineSpacing(4)
+                    .padding(Space.medium).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(Color.surface, in: .rect(cornerRadius: Radius.control))
             }
             Text(detail).font(.subheadline).foregroundStyle(Color.dim)
         }

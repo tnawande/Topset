@@ -11,9 +11,9 @@ struct RestWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: RestAttributes.self) { context in
             LockScreenRest(state: context.state, isOver: context.isStale)
-                .padding(16)
+                .padding(Space.edge)
                 .environment(\.colorScheme, .dark)
-                .activityBackgroundTint(Color(red: 0.047, green: 0.047, blue: 0.051))
+                .activityBackgroundTint(Color.ground)
                 .activitySystemActionForegroundColor(Color.plate)
         } dynamicIsland: { context in
             DynamicIsland {
@@ -21,7 +21,7 @@ struct RestWidget: Widget {
             } compactLeading: {
                 Image(systemName: "timer").foregroundStyle(Color.plate)
             } compactTrailing: {
-                Countdown(state: context.state, isOver: context.isStale).font(.system(size: 15, weight: .bold)).frame(maxWidth: 46)
+                Countdown(state: context.state, isOver: context.isStale).font(.strong).frame(maxWidth: 46)
             } minimal: {
                 Image(systemName: "timer").foregroundStyle(Color.plate)
             }
@@ -49,24 +49,24 @@ private struct LockScreenRest: View {
     let isOver: Bool
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack(alignment: .center, spacing: 12) {
+        VStack(spacing: Space.medium) {
+            HStack(alignment: .center, spacing: Space.medium) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(state.exercise).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.ink)
-                    if !state.detail.isEmpty { Text(state.detail).font(.system(size: 14)).foregroundStyle(Color.dim) }
+                    Text(state.exercise).font(.strong).foregroundStyle(Color.ink)
+                    if !state.detail.isEmpty { Text(state.detail).font(.subheadline).foregroundStyle(Color.dim) }
                 }
                 .lineLimit(1)
                 Spacer(minLength: 0)
                 if isOver {
-                    Text("Rest done").font(.title2).foregroundStyle(Color.plate)
+                    Text("Rest done").font(.heading).foregroundStyle(Color.plate)
                 } else {
-                    Countdown(state: state, isOver: false).font(.numeral(40)).foregroundStyle(Color.plate).frame(width: 100, alignment: .trailing)
+                    Countdown(state: state, isOver: false).numeral(.large).foregroundStyle(Color.plate).frame(width: 100, alignment: .trailing)
                 }
             }
             if !isOver {
                 ProgressView(timerInterval: state.startedAt...max(state.startedAt, state.endsAt), countsDown: true) {} currentValueLabel: {}
                     .tint(Color.plate)
-                HStack(spacing: 8) {
+                HStack(spacing: Space.small) {
                     Button(intent: AdjustRestIntent(seconds: -15)) { label("−15s") }
                     Button(intent: AdjustRestIntent(seconds: 15)) { label("+15s") }
                     Button(intent: SkipRestIntent()) { label("Skip") }
@@ -77,8 +77,8 @@ private struct LockScreenRest: View {
     }
 
     private func label(_ text: String) -> some View {
-        Text(text).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.ink)
+        Text(text).font(.strong).foregroundStyle(Color.ink)
             .frame(maxWidth: .infinity, minHeight: 40)
-            .background(Color.raised, in: .rect(cornerRadius: 10))
+            .background(Color.raised, in: .rect(cornerRadius: Radius.control))
     }
 }

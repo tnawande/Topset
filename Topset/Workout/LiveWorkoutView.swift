@@ -48,19 +48,27 @@ struct LiveWorkoutView: View {
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(spacing: 10) {
+                    VStack(spacing: Space.small) {
                         ForEach(entries, id: \.uuid) { entry in
                             EntryCard(entry: entry, isOpen: entry === current, actions: actions(for: entry))
                                 .id(entry.uuid)
                         }
                         if entries.isEmpty {
-                            Text("Add your first exercise.").foregroundStyle(Color.dim).padding(.vertical, 60)
+                            EmptyState(title: "Nothing on the bar yet", message: "Add what you're lifting, and Topset sets your targets from last time.") {
+                                Button("Add exercise", systemImage: "plus") { sheet = .addExercise }.buttonStyle(.plate)
+                            }
+                            .padding(.top, 60)
+                        } else {
+                            AdaptiveStack {
+                                Button("Add exercise", systemImage: "plus") { sheet = .addExercise }
+                                if entries.count > 1 { Button("Reorder", systemImage: "arrow.up.arrow.down") { sheet = .reorder } }
+                            }
+                            .buttonStyle(.quiet)
+                            .padding(.top, Space.small)
                         }
-                        Button("Add exercise", systemImage: "plus") { sheet = .addExercise }
-                            .buttonStyle(QuietButtonStyle())
-                            .padding(.top, 6)
                     }
-                    .padding(12)
+                    .padding(Space.medium)
+                    .padding(.bottom, Space.small)
                 }
                 .onChange(of: focus) {
                     guard let focus else { return }
@@ -76,13 +84,11 @@ struct LiveWorkoutView: View {
                 }
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 0) {
-                        Text(workout.name).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.ink)
+                        Text(workout.name).font(.strong).foregroundStyle(Color.ink).lineLimit(1)
                         Text(workout.startedAt, style: .timer).font(.label).monospacedDigit().foregroundStyle(Color.dim)
                     }
                 }
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button("Reorder exercises", systemImage: "arrow.up.arrow.down") { sheet = .reorder }
-                        .disabled(entries.count < 2)
+                ToolbarItem(placement: .topBarTrailing) {
                     Button("Finish") { sheet = .finish }.fontWeight(.semibold)
                 }
             }
@@ -126,24 +132,29 @@ struct LiveWorkoutView: View {
                 Button {
                     missing != nil ? (sheet = .editSet(set)) : log(set, in: entry)
                 } label: {
-                    VStack(spacing: 1) {
-                        Text(missing.map { "Enter \($0)" } ?? "Log \(Format.set(weight: set.weight, amount: set.amount, kind: entry.kind))").font(.numeral(26))
+                    VStack(spacing: 0) {
+                        Text(missing.map { "Enter \($0)" } ?? "Log \(Format.set(weight: set.weight, amount: set.amount, kind: entry.kind))").numeral(.medium)
                             .contentTransition(.numericText())
-                        Text(position(of: set, in: entry)).font(.label).opacity(0.75)
+                        Text(position(of: set, in: entry)).font(.label).opacity(0.8)
                     }
-                    .lineLimit(1)
-                    .padding(.vertical, 8)
+                    .lineLimit(1).minimumScaleFactor(0.8)
                 }
-                .buttonStyle(PlateButtonStyle())
+                .buttonStyle(.plate)
             } else if let next = entries.first(where: { !$0.isComplete }) {
-                Button("Next: \(next.exerciseName)") { focus = next.uuid }.buttonStyle(PlateButtonStyle()).lineLimit(1)
+                Button("Next: \(next.exerciseName)") { focus = next.uuid }.buttonStyle(.plate).lineLimit(2)
             } else if !entries.isEmpty {
-                Button("Finish workout") { sheet = .finish }.buttonStyle(PlateButtonStyle())
+                Button("Finish workout") { sheet = .finish }.buttonStyle(.plate)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .background(Color.ground)
+        .padding(.horizontal, Space.medium)
+        .padding(.vertical, Space.small)
+        .background {
+            // Fades the cards out instead of cutting them off.
+            Color.ground.ignoresSafeArea().overlay(alignment: .top) {
+                LinearGradient(colors: [Color.ground.opacity(0), Color.ground], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 24).offset(y: -24).allowsHitTesting(false)
+            }
+        }
     }
 
     static func describe(_ set: SetEntry, _ kind: ExerciseKind) -> String {
@@ -267,8 +278,7 @@ private struct ReorderSheet: View {
                 .onMove { WorkoutFlow(context: context).move(workout, from: $0, to: $1) }
             }
             .environment(\.editMode, .constant(.active))
-            .scrollContentBackground(.hidden)
-            .background(Color.ground)
+            .onGround()
             .navigationTitle("Drag to reorder")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { dismiss() } }

@@ -10,9 +10,9 @@ struct TemplateListView: View {
         List {
             ForEach(templates, id: \.uuid) { template in
                 NavigationLink { TemplateEditor(template: template) } label: {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(template.name).font(.cardTitle).foregroundStyle(Color.ink)
-                        Text(template.isRest ? "Rest day" : "\(template.items.count) exercises")
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(template.name).font(.name).foregroundStyle(Color.ink)
+                        Text(template.isRest ? "Rest day" : Format.count(template.items.count, "exercise"))
                             .font(.label).foregroundStyle(Color.dim)
                     }
                     .frame(minHeight: 48)
@@ -33,8 +33,7 @@ struct TemplateListView: View {
             .frame(minHeight: 44)
             .listRowBackground(Color.surface)
         }
-        .scrollContentBackground(.hidden)
-        .background(Color.ground)
+        .onGround()
         .navigationTitle("Your days")
         .toolbar { EditButton() }
         .warns(when: deleting != nil)
@@ -56,7 +55,7 @@ struct TemplateEditor: View {
     var body: some View {
         List {
             Section {
-                TextField("Name", text: $template.name).font(.cardTitle).frame(minHeight: 44)
+                TextField("Name", text: $template.name).font(.name).frame(minHeight: 44)
                 Toggle("Rest day", isOn: $template.isRest).tint(Color.plate)
             }
             .listRowBackground(Color.surface)
@@ -83,8 +82,7 @@ struct TemplateEditor: View {
                 .listRowBackground(Color.surface)
             }
         }
-        .scrollContentBackground(.hidden)
-        .background(Color.ground)
+        .onGround()
         .navigationTitle(template.name)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { EditButton() }
@@ -112,9 +110,9 @@ private struct TemplateItemRow: View {
     @Environment(\.modelContext) private var context
     var body: some View {
         Stepper(value: $item.sets, in: 1...12) {
-            HStack(spacing: 12) {
-                Text("\(item.sets)").font(.numeral(24)).foregroundStyle(Color.plateText).frame(width: 24)
-                Text(name).foregroundStyle(Color.ink).lineLimit(2)
+            HStack(spacing: Space.medium) {
+                Text("\(item.sets)").numeral(.medium).foregroundStyle(Color.ink).frame(minWidth: 24)
+                Text(name).foregroundStyle(Color.ink).lineLimit(3)
             }
         }
         .frame(minHeight: 48)
@@ -138,6 +136,5 @@ struct ExercisePicker: View {
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
         }
-        .preferredColorScheme(.dark)
     }
 }

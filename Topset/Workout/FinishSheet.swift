@@ -14,72 +14,60 @@ struct FinishSheet: View {
     var body: some View {
         let done = working.filter(\.isDone).count
         let left = working.count - done
-        let minutes = Int(Date.now.timeIntervalSince(workout.startedAt) / 60)
         let flow = WorkoutFlow(context: context)
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
-                    HStack(alignment: .firstTextBaseline, spacing: 28) {
-                        figure("\(done)", done == 1 ? "working set" : "working sets")
-                        figure("\(minutes)", minutes == 1 ? "minute" : "minutes")
-                    }
-                    VStack(alignment: .leading, spacing: 12) {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.edge) {
+                Text(done > 0 ? "Finish \(workout.name)?" : "Nothing logged yet").font(.display).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+                if done > 0 {
+                    WorkoutFigures(sets: done, time: Date.now.timeIntervalSince(workout.startedAt))
+                    VStack(alignment: .leading, spacing: Space.medium) {
                         ForEach(workout.sortedEntries.filter { $0.workingSets.contains(where: \.isDone) }, id: \.uuid) { entry in
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(entry.exerciseName).font(.system(size: 16, weight: .semibold)).foregroundStyle(Color.ink)
+                                Text(entry.exerciseName).font(.strong).foregroundStyle(Color.ink)
                                 Text(entry.workingSets.filter(\.isDone).map { LiveWorkoutView.describe($0, entry.kind) }.joined(separator: ", "))
                                     .font(.subheadline).foregroundStyle(Color.dim)
                             }
+                            .accessibilityElement(children: .combine)
                         }
                     }
-                    if left > 0 && done > 0 {
-                        Text("\(left) unlogged \(left == 1 ? "set" : "sets") will be left out.").foregroundStyle(Color.dim)
-                    }
-                    if done > 0, let template = flow.template(of: workout), flow.differsFromTemplate(workout) {
+                    if left > 0 { Text("\(Format.count(left, "unlogged set")) will be left out.").foregroundStyle(Color.dim) }
+                    if let template = flow.template(of: workout), flow.differsFromTemplate(workout) {
                         Toggle(isOn: $updateTemplate) {
                             VStack(alignment: .leading, spacing: 2) {
-                                Text("Save changes to \(template.name)").fontWeight(.semibold)
+                                Text("Save changes to \(template.name)").font(.strong)
                                 Text("Use today's exercises, order and set counts next time.").font(.subheadline).foregroundStyle(Color.dim)
                             }
                         }
                         .tint(Color.plate)
-                        .padding(14)
-                        .background(Color.raised, in: .rect(cornerRadius: 14))
+                        .padding(Space.medium)
+                        .background(Color.raised, in: .rect(cornerRadius: Radius.control))
                     }
-                    VStack(spacing: 10) {
-                        if done > 0 {
-                            Button("Finish workout") { end(.finish(updateTemplate: updateTemplate)) }.buttonStyle(PlateButtonStyle())
-                        } else {
-                            Text("Log a set first, or discard this workout.").foregroundStyle(Color.dim)
-                        }
-                        Button("Discard workout", role: .destructive) { confirmDiscard = true }
-                            .foregroundStyle(.red).frame(maxWidth: .infinity, minHeight: 50)
-                    }
+                } else {
+                    Text("Log a set first, or discard this workout.").foregroundStyle(Color.dim)
                 }
-                .padding(16)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(spacing: Space.small) {
+                    if done > 0 { Button("Finish workout") { end(.finish(updateTemplate: updateTemplate)) }.buttonStyle(.plate) }
+                    Button("Keep going") { dismiss() }.buttonStyle(.quiet)
+                    Button("Discard workout", role: .destructive) { confirmDiscard = true }
+                        .buttonStyle(.text)
+                        .frame(maxWidth: .infinity)
+                        .confirmationDialog("Discard this workout?", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                            Button(done > 0 ? "Discard \(Format.count(done, "logged set"))" : "Discard workout", role: .destructive) { end(.discard) }
+                        } message: { Text("This can't be undone.") }
+                }
+                .padding(.top, Space.small)
             }
-            .background(Color.surface)
-            .navigationTitle(workout.name)
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Keep going") { dismiss() } } }
-            .warns(when: confirmDiscard)
-            .confirmationDialog("Discard this workout?", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                Button("Discard \(done) logged \(done == 1 ? "set" : "sets")", role: .destructive) { end(.discard) }
-            } message: { Text("This can't be undone.") }
+            .sheetPadding()
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .background(Color.surface)
+        .warns(when: confirmDiscard)
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     private func end(_ ending: LiveWorkoutView.Ending) {
         dismiss()
         close(ending)
-    }
-
-    private func figure(_ value: String, _ label: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-            Text(value).font(.numeral(52)).foregroundStyle(Color.ink)
-            Text(label).foregroundStyle(Color.dim)
-        }
     }
 }

@@ -7,42 +7,46 @@ struct WorkoutSavedSheet: View {
     let open: () -> Void
     @Environment(\.modelContext) private var context
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var records: [String] = []
     @State private var appeared = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            HStack(spacing: 12) {
-                Image(systemName: "checkmark").font(.system(size: 20, weight: .heavy)).foregroundStyle(Color.onPlate)
-                    .frame(width: 44, height: 44).background(Color.plate, in: .circle)
-                    .scaleEffect(appeared ? 1 : 0.4)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("Workout saved").font(.title1).foregroundStyle(Color.ink)
-                    Text(workout.name).foregroundStyle(Color.dim)
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.edge) {
+                HStack(spacing: Space.medium) {
+                    Image(systemName: "checkmark").font(.system(size: 20, weight: .heavy)).foregroundStyle(Color.onPlate)
+                        .frame(width: 44, height: 44).background(Color.plate, in: .circle)
+                        .scaleEffect(appeared ? 1 : 0.4)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Workout saved").font(.display).foregroundStyle(Color.ink)
+                        Text(workout.name).foregroundStyle(Color.dim)
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
                 }
-                .accessibilityElement(children: .combine)
-                .accessibilityAddTraits(.isHeader)
-            }
-            WorkoutFigures(workout: workout)
-            if !records.isEmpty {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(records.count == 1 ? "New PR" : "\(records.count) new PRs").font(.title2).foregroundStyle(Color.plateText)
-                    ForEach(records.prefix(4), id: \.self) { Text($0).font(.subheadline).foregroundStyle(Color.ink).lineLimit(1) }
+                WorkoutFigures(sets: workout.doneWorkingSets, time: workout.duration)
+                if !records.isEmpty {
+                    VStack(alignment: .leading, spacing: Space.tight) {
+                        Text(records.count == 1 ? "New PR" : "\(records.count) new PRs").font(.heading).foregroundStyle(Color.plate)
+                        ForEach(records.prefix(4), id: \.self) { Text($0).font(.subheadline).foregroundStyle(Color.ink).lineLimit(2) }
+                    }
                 }
             }
-            Spacer(minLength: 0)
-            VStack(spacing: 10) {
-                Button("See workout", action: open).buttonStyle(PlateButtonStyle())
-                Button("Done") { dismiss() }.buttonStyle(QuietButtonStyle())
-            }
+            .sheetPadding()
         }
-        .padding(20)
-        .padding(.top, 14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .scrollBounceBehavior(.basedOnSize)
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: Space.small) {
+                Button("See workout", action: open).buttonStyle(.plate)
+                Button("Done") { dismiss() }.buttonStyle(.quiet)
+            }
+            .padding(.horizontal, 20)
+            .background(Color.surface)
+        }
         .background(Color.surface)
-        .presentationDetents([.height(records.isEmpty ? 340 : 400 + CGFloat(min(records.count, 4)) * 22)])
+        .presentationDetents(textSize.isAccessibilitySize ? [.large] : [.height(records.isEmpty ? 340 : 400 + CGFloat(min(records.count, 4)) * 22)])
         .presentationDragIndicator(.visible)
-        .preferredColorScheme(.dark)
         .onAppear {
             let found = HistoryStore(context: context).records(in: workout)
             records = workout.sortedEntries.flatMap { entry in

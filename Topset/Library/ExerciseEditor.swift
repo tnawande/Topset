@@ -35,83 +35,81 @@ struct ExerciseEditor: View {
     var body: some View {
         NavigationStack {
             Form {
-                if isNew || exercise?.isCustom == true {
-                    Section {
-                        TextField("Name, e.g. Hammer Strength Row", text: $name)
-                        Picker("Equipment", selection: $equipment) {
-                            ForEach(library.equipment, id: \.self) { Text($0.equipmentLabel).tag($0) }
-                        }
-                    }
-                }
-                Section {
-                    Picker("Log as", selection: $kind) {
-                        ForEach(ExerciseKind.allCases) { Text($0.label).tag($0) }
-                    }
-                } footer: { Text(kind.explanation) }
-
-                Section {
-                    Stepper(value: $low, in: kind.amountStep...(kind == .timed ? 600 : 50), step: kind.amountStep) {
-                        amountRow("Bottom", low)
-                    }
-                    Stepper(value: $high, in: kind.amountStep...(kind == .timed ? 900 : 60), step: kind.amountStep) {
-                        amountRow("Top", high)
-                    }
-                } header: { Text(kind == .timed ? "Time range" : "Rep range") } footer: {
-                    Text("When every set reaches the top, Topset moves the weight and starts again at the bottom.")
-                }
-
-                if kind == .weighted {
-                    PlateSettings(name: name, equipment: equipment, plateLoaded: $plateLoaded, startingWeight: $startingWeight)
-                }
-
-                Section {
-                    HStack {
-                        Text(kind == .assisted ? "Assistance step" : "Increment")
-                        Spacer()
-                        NumberField(value: $increment, label: "Increment in pounds")
-                            .multilineTextAlignment(.trailing).font(.numeral(22)).frame(width: 90)
-                        Text("lb").foregroundStyle(Color.dim)
-                    }
-                    HStack(spacing: 8) {
-                        ForEach([0, 2.5, 5, 10, 15], id: \.self) { value in
-                            Button { increment = value } label: {
-                                Text(value == 0 ? "None" : Format.number(value))
-                                    .font(.system(size: 15, weight: .semibold))
-                                    .foregroundStyle(increment == value ? Color.onPlate : Color.ink)
-                                    .frame(maxWidth: .infinity, minHeight: 44)
-                                    .background(increment == value ? Color.plate : Color.raised, in: .capsule)
+                Group {
+                    if isNew || exercise?.isCustom == true {
+                        Section {
+                            TextField("Name, e.g. Hammer Strength Row", text: $name)
+                            Picker("Equipment", selection: $equipment) {
+                                ForEach(library.equipment, id: \.self) { Text($0.equipmentLabel).tag($0) }
                             }
                         }
                     }
-                    .buttonStyle(.plain)
-                } footer: {
-                    Text("The smallest jump this exercise allows. Choose None to progress by \(kind == .timed ? "time" : "reps") only.")
-                }
+                    Section {
+                        Picker("Log as", selection: $kind) {
+                            ForEach(ExerciseKind.allCases) { Text($0.label).tag($0) }
+                        }
+                    } footer: { Text(kind.explanation) }
 
-                Section {
-                    Stepper(value: $rest, in: 15...600, step: 15) {
+                    Section {
+                        Stepper(value: $low, in: kind.amountStep...(kind == .timed ? 600 : 50), step: kind.amountStep) {
+                            amountRow("Bottom", low)
+                        }
+                        Stepper(value: $high, in: kind.amountStep...(kind == .timed ? 900 : 60), step: kind.amountStep) {
+                            amountRow("Top", high)
+                        }
+                    } header: { Text(kind == .timed ? "Time range" : "Rep range") } footer: {
+                        Text("When every set reaches the top, Topset moves the weight and starts again at the bottom.")
+                    }
+
+                    if kind == .weighted {
+                        PlateSettings(name: name, equipment: equipment, plateLoaded: $plateLoaded, startingWeight: $startingWeight)
+                    }
+
+                    Section {
                         HStack {
-                            Text("Rest")
+                            Text(kind == .assisted ? "Assistance step" : "Increment")
                             Spacer()
-                            Text(Format.clock(rest)).font(.numeral(22))
+                            NumberField(value: $increment, label: "Increment in pounds")
+                                .multilineTextAlignment(.trailing).numeral(.small).frame(width: 90)
+                            Text("lb").foregroundStyle(Color.dim)
+                        }
+                        HStack(spacing: Space.small) {
+                            ForEach([0, 2.5, 5, 10, 15], id: \.self) { value in
+                                Button { increment = value } label: {
+                                    Text(value == 0 ? "None" : Format.number(value)).font(.subheadline.weight(.semibold))
+                                }
+                                .buttonStyle(.tile(isOn: increment == value))
+                            }
+                        }
+                    } footer: {
+                        Text("The smallest jump this exercise allows. Choose None to progress by \(kind == .timed ? "time" : "reps") only.")
+                    }
+
+                    Section {
+                        Stepper(value: $rest, in: 15...600, step: 15) {
+                            HStack {
+                                Text("Rest")
+                                Spacer()
+                                Text(Format.clock(rest)).numeral(.small)
+                            }
                         }
                     }
+
+                    Section {
+                        muscleRow("Main muscles", $primary, blocked: [])
+                        muscleRow("Also works", $secondary, blocked: primary)
+                    } footer: { Text("Main muscles count as one set, the others as half a set.") }
+
+                    Section { TextField("Pinned note: seat height, grip, cues", text: $notes, axis: .vertical) }
+
+                    if exercise?.isCustom == true {
+                        Section { Button("Delete exercise", role: .destructive) { confirmDelete = true }.foregroundStyle(Color.danger) }
+                    }
                 }
-
-                Section {
-                    muscleRow("Main muscles", $primary, blocked: [])
-                    muscleRow("Also works", $secondary, blocked: primary)
-                } footer: { Text("Main muscles count as one set, the others as half a set.") }
-
-                Section { TextField("Pinned note: seat height, grip, cues", text: $notes, axis: .vertical) }
-
-                if exercise?.isCustom == true {
-                    Section { Button("Delete exercise", role: .destructive) { confirmDelete = true } }
-                }
+                .listRowBackground(Color.surface)
             }
             .scrollDismissesKeyboard(.interactively)
-            .scrollContentBackground(.hidden)
-            .background(Color.ground)
+            .onGround()
             .navigationTitle(isNew ? "New exercise" : exercise?.name ?? "")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -137,14 +135,13 @@ struct ExerciseEditor: View {
             .onChange(of: high) { if low > high { low = high } }
             .onChange(of: primary) { secondary.subtract(primary) }
         }
-        .preferredColorScheme(.dark)
     }
 
     private func amountRow(_ title: String, _ value: Int) -> some View {
         HStack {
             Text(title)
             Spacer()
-            Text(Format.amount(value, kind: kind)).font(.numeral(22))
+            Text(Format.amount(value, kind: kind)).numeral(.small)
         }
     }
 
@@ -158,15 +155,15 @@ struct ExerciseEditor: View {
                         Text(muscle.label).foregroundStyle(Color.ink)
                         Spacer()
                         if selection.wrappedValue.contains(muscle) {
-                            Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(Color.plateText)
+                            Image(systemName: "checkmark").fontWeight(.bold).foregroundStyle(Color.plate)
                         }
                     }
                     .frame(minHeight: 36).contentShape(.rect)
                 }
                 .accessibilityAddTraits(selection.wrappedValue.contains(muscle) ? .isSelected : [])
+                .listRowBackground(Color.surface)
             }
-            .scrollContentBackground(.hidden)
-            .background(Color.ground)
+            .onGround()
             .navigationTitle(title)
         } label: {
             LabeledContent(title) {

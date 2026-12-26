@@ -7,6 +7,7 @@ struct TopsetApp: App {
     private let launch = Launch()
 
     init() {
+        Self.styleTitles()
         UNUserNotificationCenter.current().delegate = ForegroundAlerts.shared
         RestControls.handler = { command in
             switch command {
@@ -17,6 +18,15 @@ struct TopsetApp: App {
         }
     }
 
+    /// The large titles, set like the app's own headings.
+    private static func styleTitles() {
+        let font = UIFont.systemFont(ofSize: 38, weight: .heavy, width: .compressed)
+        UINavigationBar.appearance().largeTitleTextAttributes = [
+            .font: UIFontMetrics(forTextStyle: .largeTitle).scaledFont(for: font, maximumPointSize: 56),
+            .foregroundColor: UIColor(Color.ink),
+        ]
+    }
+
     var body: some Scene {
         WindowGroup {
             if let container = launch.container {
@@ -25,8 +35,7 @@ struct TopsetApp: App {
                     .environment(launch.library)
             } else {
                 // The database is left untouched so it can still be recovered.
-                ContentUnavailableView("Topset can't open your data", systemImage: "externaldrive.badge.exclamationmark",
-                                       description: Text("Nothing was deleted. \(launch.error ?? "")"))
+                EmptyState("Topset can't open your data", "Nothing was deleted. \(launch.error ?? "")")
             }
         }
     }

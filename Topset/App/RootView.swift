@@ -26,8 +26,6 @@ struct RootView: View {
                 NavigationStack { ExerciseListView() }
             }
         }
-        .tint(Color.plateText)
-        .preferredColorScheme(.dark)
         // An unfinished workout opens straight back up after the app was closed.
         .onAppear {
             showingWorkout = !active.isEmpty
@@ -42,7 +40,6 @@ struct RootView: View {
         .fullScreenCover(isPresented: $showingWorkout, onDismiss: finishEnding) {
             if let workout = active.first {
                 LiveWorkoutView(workout: workout) { ending = $0; showingWorkout = false }
-                    .preferredColorScheme(.dark)
             }
         }
         .sheet(item: $saved) { workout in
@@ -57,6 +54,10 @@ struct RootView: View {
         } message: {
             Text("Your last change may not be stored. Check that your iPhone has free space. \(saves.failure ?? "")")
         }
+        // Last, so the sheets and the workout get them too.
+        .tint(Color.plate)
+        // Beyond this, a set no longer fits across the screen.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility3)
     }
 
     /// Runs once the screen is gone, so nothing on it reads sets that are being deleted.
