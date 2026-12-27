@@ -2,8 +2,9 @@
 
 **Beat last time.**
 
-<!-- DEMO VIDEO: replace the line below with the video link or a GIF. -->
-> **Demo video goes here**
+## Walkthrough (voice: elevenlabs.io)
+
+https://github.com/user-attachments/assets/dc21999e-02e4-4225-9daa-a0fab088d480
 
 Topset is an iPhone app for logging gym workouts. It works offline, logs a set in one tap, and tells you what to lift next and why.
 
