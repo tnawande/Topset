@@ -7,7 +7,7 @@
 
 Topset is an iPhone app for logging gym workouts. It works offline, logs a set in one tap, and tells you what to lift next and why.
 
-I built it for my own training. I wanted logging to stay out of the way between sets, a target for every exercise with the reason next to it, and my data on my own phone. It isn't on the App Store.
+I love tracking my lifts, and I wanted an app that tells me what to go for next and why. Logging a set takes one tap so it stays out of the way between sets, and all my data stays on my phone. It isn't on the App Store.
 
 ## Screenshots
 
