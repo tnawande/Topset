@@ -53,16 +53,8 @@ struct HistoryStore {
     }
 
     func delete(_ workout: Workout) {
-        let keys = workout.entries.map(\.exerciseKey), day = flow.template(of: workout), id = workout.uuid
-        context.delete(workout)
-        if let day {
-            // "Up next" follows the day you did last, so it mustn't point at a deleted workout.
-            let dayID: UUID? = day.uuid
-            var latest = FetchDescriptor<Workout>(predicate: #Predicate { $0.templateID == dayID && $0.endedAt != nil && $0.uuid != id },
-                                                  sortBy: [SortDescriptor(\.startedAt, order: .reverse)])
-            latest.fetchLimit = 1
-            day.lastUsed = (try? context.fetch(latest))?.first?.startedAt
-        }
+        let keys = workout.entries.map(\.exerciseKey)
+        flow.erase([workout])
         context.commit()
         refreshTargets(keys)
     }
@@ -100,6 +92,8 @@ struct HistoryStore {
 }
 
 extension Workout {
+    /// What to call it on a button.
+    var noun: String { isRest ? "rest day" : "workout" }
     var doneWorkingSets: Int { entries.reduce(0) { $0 + $1.workingSets.filter(\.isDone).count } }
     var duration: TimeInterval { (endedAt ?? .now).timeIntervalSince(startedAt) }
 }

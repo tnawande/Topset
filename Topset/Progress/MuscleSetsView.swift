@@ -9,7 +9,7 @@ struct MuscleSetsView: View {
     @ScaledMetric(relativeTo: .callout) private var nameWidth = 98
     @Environment(\.dynamicTypeSize) private var textSize
 
-    /// Until you pick one, the latest week you trained, so a Sunday morning doesn't open on an empty page.
+    /// Until you pick one, the latest week you trained, so a Monday morning doesn't open on an empty page.
     private var index: Int {
         weeks.firstIndex { $0.start == chosen } ?? weeks.lastIndex { $0.sets > 0 } ?? weeks.count - 1
     }

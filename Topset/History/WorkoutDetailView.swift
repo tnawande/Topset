@@ -26,6 +26,8 @@ struct WorkoutDetailView: View {
         }
         .background(Color.ground)
         .titleOnScroll(found.first?.name ?? "")
+        // Undo on Today, or a workout that replaced this rest day, can take it away while it's open here.
+        .onChange(of: found.isEmpty) { _, isGone in if isGone { dismiss() } }
         .task(id: changes) { if let workout = found.first { records = store.records(in: workout) } }
         .sheet(item: $editing, onDismiss: { afterSheet?(); afterSheet = nil }) { set in
             if let entry = set.entry {
@@ -73,12 +75,12 @@ struct WorkoutDetailView: View {
                 if !workout.entries.isEmpty {
                     Text("Tap a set to change or delete it.").font(.subheadline).foregroundStyle(Color.dim)
                 }
-                Button("Delete workout", role: .destructive) { confirmDelete = true }
+                Button("Delete \(workout.noun)", role: .destructive) { confirmDelete = true }
                     .buttonStyle(.text)
                     .frame(maxWidth: .infinity)
                     .warns(when: confirmDelete)
-                    .confirmationDialog("Delete this workout?", isPresented: $confirmDelete, titleVisibility: .visible) {
-                        Button("Delete workout", role: .destructive) {
+                    .confirmationDialog("Delete this \(workout.noun)?", isPresented: $confirmDelete, titleVisibility: .visible) {
+                        Button("Delete \(workout.noun)", role: .destructive) {
                             dismiss()
                             store.delete(workout)
                         }

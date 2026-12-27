@@ -1,6 +1,6 @@
 import Foundation
 
-/// Days and weeks as the phone's own calendar and time zone see them.
+/// Days as the phone's own calendar and time zone see them, in weeks that start on Monday.
 ///
 /// Everything that turns a moment into a day goes through here. Dates are stored as moments, so 9 PM in Toronto
 /// is already the next day in UTC, which is what some formatters use unless told otherwise.
@@ -30,8 +30,16 @@ enum Days {
         return days <= 0 ? "Today" : days == 1 ? "Yesterday" : "\(days) days ago"
     }
 
+    /// "Last: yesterday" or "Not done yet", for one of your days.
+    static func last(_ date: Date?, now: Date = .now, calendar: Calendar = .current) -> String {
+        date.map { "Last: " + ago($0, now: now, calendar: calendar).lowercased() } ?? "Not done yet"
+    }
+
+    /// Midnight on Monday, whatever day the phone's region starts its weeks on.
     static func weekStart(of date: Date, calendar: Calendar = .current) -> Date {
-        calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
+        var calendar = calendar
+        calendar.firstWeekday = 2
+        return calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? calendar.startOfDay(for: date)
     }
 
     /// "This week", "Last week", or its dates.

@@ -185,6 +185,7 @@ struct SetCSVTests {
     var calendar: Calendar {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "America/Toronto")!
+        // As in Canada. Weeks start on Monday anyway.
         calendar.firstWeekday = 1
         return calendar
     }
@@ -239,12 +240,12 @@ struct SetCSVTests {
         #expect(data.weeks[0].rows.map(\.total) == [2, 1])
     }
 
-    @Test func weeksOffAreKeptAndWeeksStartOnSunday() {
+    @Test func weeksOffAreKeptAndWeeksStartOnMonday() {
         train([(100, 8, .normal)])
         train(week: 3, [(100, 9, .normal), (100, 8, .normal)])
         let weeks = snapshot(week: 4).weeks
         #expect(weeks.map(\.sets) == [1, 0, 0, 2, 0])
-        #expect(weeks.allSatisfy { calendar.component(.weekday, from: $0.start) == 1 })
+        #expect(weeks.allSatisfy { calendar.component(.weekday, from: $0.start) == 2 })
     }
 
     @Test func recordsAreListedNewestFirstAndMatchHistory() {

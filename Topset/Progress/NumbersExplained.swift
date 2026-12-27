@@ -18,7 +18,7 @@ struct NumbersExplained: View {
                      "A gain is more reps in your best set, or more reps in total. Changing the weight starts the count again, because that is progress too.")
                 part("Weekly sets", "Each set counts 1 for a main muscle and ½ for a muscle that helps.",
                      example: "3 sets of incline bench\nChest 3, front delts 1.5, triceps 1.5",
-                     "Front, side and rear delts are counted apart. Weeks start on your phone's first day of the week.")
+                     "Front, side and rear delts are counted apart. Weeks start on Monday.")
                 part("Bodyweight lifts", "Your body is part of the load.",
                      example: "Pull-up: bodyweight + added weight\nAssisted: bodyweight − assistance",
                      "Topset uses the bodyweight saved with that workout. Without one there's no estimated 1RM, so reps are charted instead.")

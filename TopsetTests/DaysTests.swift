@@ -43,7 +43,35 @@ import Testing
         #expect(Days.stamp(now) == Days.stamp(now, calendar: .current))
     }
 
-    /// Weeks start on Sunday in Canada. Saturday 9 PM in Toronto is Sunday in UTC, so UTC would move its sets to the next week.
+    @Test func labelsSayWhatTheDateIs() {
+        let now = at(2026, 12, 27, 12)
+        func label(_ date: Date?) -> String { Days.last(date, now: now, calendar: toronto) }
+        #expect(label(at(2026, 12, 27, 0, 1)) == "Last: today")
+        #expect(label(at(2026, 12, 26, 23, 59)) == "Last: yesterday" && label(at(2026, 12, 26, 0, 0)) == "Last: yesterday")
+        #expect(label(at(2026, 12, 25, 23, 59)) == "Last: 2 days ago")
+        #expect(label(nil) == "Not done yet")
+    }
+
+    /// Left alone, weeks start on Sunday (1) in Canada, Saturday (7) in Egypt and Monday (2) in France.
+    @Test(arguments: [("en_CA", 1), ("ar_EG", 7), ("fr_FR", 2)]) func weeksStartOnMondayInEveryRegion(_ region: String, _ firstWeekday: Int) {
+        var calendar = toronto
+        calendar.locale = Locale(identifier: region)
+        #expect(calendar.firstWeekday == firstWeekday)
+        func start(_ date: Date) -> Date { Days.weekStart(of: date, calendar: calendar) }
+        let monday = at(2026, 12, 21, 0)
+        #expect(start(monday) == monday && start(at(2026, 12, 23, 12)) == monday)
+        // Sunday night is the end of the week, and one minute later it's the next one.
+        #expect(start(at(2026, 12, 27, 23, 59)) == monday)
+        #expect(start(at(2026, 12, 28, 0, 0)) == at(2026, 12, 28, 0))
+        // Across New Year, and over the weekend the clocks go forward.
+        #expect(start(at(2027, 1, 3, 23, 59)) == at(2026, 12, 28, 0))
+        #expect(start(at(2027, 3, 14, 23, 59)) == at(2027, 3, 8, 0) && start(at(2027, 3, 15, 0)) == at(2027, 3, 15, 0))
+
+        #expect(Days.weekTitle(monday, now: at(2026, 12, 27, 23, 59), calendar: calendar) == "This week")
+        #expect(Days.weekTitle(monday, now: at(2026, 12, 28, 0, 1), calendar: calendar) == "Last week")
+    }
+
+    /// Sunday 9 PM in Toronto is Monday in UTC, so UTC would move its sets to the next week.
     @Test func weeklySetsUseTheLocalWeek() throws {
         let container = try Persistence.container(inMemory: true)
         let context = container.mainContext
@@ -62,16 +90,15 @@ import Testing
             }
             return workout
         }
-        let saturday = workout(at(2026, 12, 26, 21), sets: 5), friday = workout(at(2026, 12, 25, 21), sets: 3)
-        let sunday = workout(at(2026, 12, 27, 9), sets: 2)
-        let weeks = HistoryStore.weeks([sunday, saturday, friday], calendar: toronto)
+        let sunday = workout(at(2026, 12, 27, 21), sets: 5), saturday = workout(at(2026, 12, 26, 21), sets: 3)
+        let monday = workout(at(2026, 12, 28, 9), sets: 2)
+        let weeks = HistoryStore.weeks([monday, sunday, saturday], calendar: toronto)
         #expect(weeks.map(\.workingSets) == [2, 8])
-        #expect(weeks[1].start == at(2026, 12, 20, 0))
-        #expect(HistoryStore.weeks([sunday, saturday, friday], calendar: Self.calendar("UTC")).map(\.workingSets) == [7, 3])
-
-        let now = at(2026, 12, 26, 23)
-        #expect(Days.weekTitle(weeks[1].start, now: now, calendar: toronto) == "This week")
-        #expect(Days.weekTitle(weeks[1].start, now: at(2026, 12, 27, 0, 1), calendar: toronto) == "Last week")
+        #expect(weeks.map(\.start) == [at(2026, 12, 28, 0), at(2026, 12, 21, 0)])
+        #expect(HistoryStore.weeks([monday, sunday, saturday], calendar: Self.calendar("UTC")).map(\.workingSets) == [7, 3])
+        // Weekly sets splits them the same way.
+        let shown = ProgressStore(context: context).snapshot(now: at(2026, 12, 28, 12), calendar: toronto).weeks
+        #expect(shown.map(\.sets) == [8, 2] && shown.map(\.start) == weeks.reversed().map(\.start))
     }
 
     @Test func aWorkoutPastMidnightKeepsTheDayItStarted() throws {

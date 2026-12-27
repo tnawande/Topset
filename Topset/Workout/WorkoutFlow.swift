@@ -30,13 +30,48 @@ struct WorkoutFlow {
         return workout
     }
 
-    func logRestDay(_ template: WorkoutTemplate) {
-        let day = Workout(name: template.name, templateID: template.uuid)
+    // MARK: Rest days
+
+    var plan: Plan {
+        Plan(days: (try? context.fetch(FetchDescriptor<WorkoutTemplate>(sortBy: [SortDescriptor(\.order)]))) ?? [],
+             done: (try? context.fetch(FetchDescriptor<Workout>(predicate: #Predicate { $0.endedAt != nil },
+                                                                sortBy: [SortDescriptor(\.startedAt, order: .reverse)]))) ?? [])
+    }
+
+    /// Only one a day, and never on a day you trained. Returns false if it wasn't logged.
+    ///
+    /// The plan moves on only if a rest day was up next. One taken early is saved without a day of the plan,
+    /// like an empty workout, so whatever was up next stays up next.
+    @discardableResult
+    func logRestDay(_ chosen: WorkoutTemplate, now: Date = .now, calendar: Calendar = .current) -> Bool {
+        let plan = plan
+        guard plan.today(now: now, calendar: calendar) == .open else { return false }
+        let planned = plan.upNext.flatMap { $0.isRest ? $0 : nil }
+        let day = Workout(name: (planned ?? chosen).name, templateID: planned?.uuid)
         day.isRest = true
-        day.endedAt = .now
-        template.lastUsed = .now
+        (day.startedAt, day.endedAt) = (now, now)
+        planned?.lastUsed = now
         context.insert(day)
         context.commit()
+        return true
+    }
+
+    func undoRestDay(now: Date = .now, calendar: Calendar = .current) {
+        erase(restDays(on: now, calendar))
+        context.commit()
+    }
+
+    private func restDays(on date: Date, _ calendar: Calendar) -> [Workout] {
+        plan.done.filter { $0.isRest && calendar.isDate($0.startedAt, inSameDayAs: date) }
+    }
+
+    /// Deletes finished workouts, without saving yet. "Up next" follows the day you did last, so it goes back too.
+    func erase(_ workouts: [Workout]) {
+        let gone = Set(workouts.map(\.uuid)), left = plan.done.filter { !gone.contains($0.uuid) }
+        for workout in workouts {
+            template(of: workout)?.lastUsed = left.first { $0.templateID == workout.templateID }?.startedAt
+        }
+        workouts.forEach(context.delete)
     }
 
     // MARK: Exercises
@@ -308,8 +343,8 @@ struct WorkoutFlow {
         }
     }
 
-    /// Ends the workout. Sets that were never logged are dropped.
-    func finish(_ workout: Workout, updateTemplate: Bool) {
+    /// Ends the workout. Sets that were never logged are dropped, and it replaces a rest day logged the same day.
+    func finish(_ workout: Workout, updateTemplate: Bool, calendar: Calendar = .current) {
         let template = template(of: workout)
         if updateTemplate, let template { saveLayout(of: workout, to: template) }
         let end = Date.now
@@ -323,6 +358,7 @@ struct WorkoutFlow {
         }
         renumber(workout.sortedEntries)
         for entry in workout.entries { entry.finishedAt = end }
+        erase(restDays(on: workout.startedAt, calendar))
         workout.endedAt = end
         // The day it started, so a workout past midnight has one date everywhere.
         template?.lastUsed = workout.startedAt
