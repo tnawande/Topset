@@ -117,7 +117,7 @@ struct ExerciseRow: View {
     let item: ExerciseSummary
     var body: some View {
         HStack(spacing: Space.medium) {
-            ExercisePhoto(name: item.image, fallback: item.primary.first?.label ?? item.name)
+            ExercisePhoto(name: item.image, exercise: item.name)
                 .frame(width: 60, height: 60)
                 .clipShape(.rect(cornerRadius: Radius.control))
             VStack(alignment: .leading, spacing: 2) {
@@ -133,6 +133,7 @@ struct ExerciseRow: View {
         }
         .frame(minHeight: 68)
         .contentShape(.rect)
+        .alignmentGuide(.listRowSeparatorLeading) { _ in 60 + Space.medium }  // Under the name, not the initials.
     }
 }
 

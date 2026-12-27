@@ -25,7 +25,8 @@ import Testing
             #expect(!item.primary.isEmpty)
             #expect((item.primary + item.secondary).allSatisfy { Muscle(rawValue: $0) != nil })
             #expect(item.low <= item.high && item.increment >= 0)
-            for image in item.images {
+            #expect(item.name.initials.count == 2)
+            for image in item.images where PhotoLoader.hasPhotos {
                 #expect(Bundle.main.url(forResource: image, withExtension: nil, subdirectory: "ExerciseImages") != nil)
             }
         }

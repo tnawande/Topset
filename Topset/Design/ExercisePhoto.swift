@@ -4,6 +4,9 @@ import UIKit
 
 /// Decodes bundled photos off the main thread at the size they are shown.
 enum PhotoLoader {
+    /// False when the app was built without the photos, which aren't part of the repository.
+    static let hasPhotos = Bundle.main.url(forResource: "ExerciseImages", withExtension: nil) != nil
+
     nonisolated(unsafe) private static let cache = NSCache<NSString, UIImage>()  // NSCache is thread-safe
 
     static func cached(_ name: String, pixels: Int) -> UIImage? {
@@ -28,8 +31,8 @@ enum PhotoLoader {
 struct ExercisePhoto: View {
     let name: String?
     var pixels = 180
-    /// Shown when there is no photo.
-    var fallback: String = ""
+    /// Its initials are shown when there is no photo.
+    var exercise = ""
     @State private var image: UIImage?
 
     var body: some View {
@@ -37,8 +40,8 @@ struct ExercisePhoto: View {
             Color.raised
             if let image {
                 Image(uiImage: image).resizable().scaledToFill()
-            } else if name == nil {
-                Text(fallback.prefix(2).uppercased()).numeral(.medium).foregroundStyle(Color.dim)
+            } else if name == nil || !PhotoLoader.hasPhotos {
+                Text(exercise.initials).numeral(.medium).foregroundStyle(Color.dim)
             }
         }
         .task(id: name) {
@@ -47,5 +50,13 @@ struct ExercisePhoto: View {
             if image == nil { image = await PhotoLoader.load(name, pixels: pixels) }
         }
         .accessibilityHidden(true)
+    }
+}
+
+extension String {
+    /// "Face Pull" is "FP" and "Pullups" is "PU".
+    var initials: String {
+        let letters = split(separator: " ").compactMap { word in word.first { $0.isLetter || $0.isNumber } }
+        return (letters.count > 1 ? String(letters.prefix(2)) : String(prefix(2))).uppercased()
     }
 }

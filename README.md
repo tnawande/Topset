@@ -28,7 +28,7 @@ Everything below is **demo data**, made up for these pictures. None of it is a r
 - **Loose templates:** add, swap, reorder or remove exercises mid-workout, and choose whether to save the change to the template.
 - **Rest timer:** starts by itself and shows on the Lock Screen. It ends with a vibration, or with a system alarm if you turn that on.
 - **Plates:** shows what to load on each side, with your own bar and machine weights.
-- **Exercises:** about 900 built in, most with photos, plus your own. Weighted, dumbbell (per hand), bodyweight, assisted and timed exercises each follow their own rules.
+- **Exercises:** about 900 built in, plus your own. Weighted, dumbbell (per hand), bodyweight, assisted and timed exercises each follow their own rules.
 - **Progress:** estimated 1RM charts, PRs, a Stuck flag, and weekly sets per muscle.
 - **Your data:** edit or delete any past set, export a CSV for spreadsheets, and back up or restore everything as JSON. There is no account and no server.
 
@@ -130,4 +130,6 @@ A free Apple ID signs the app for 7 days. After that it won't open until you run
 
 ## Credits
 
-Exercise data and photos come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) by yuhonas and contributors, released under the Unlicense.
+The exercise names and instructions come from [free-exercise-db](https://github.com/yuhonas/free-exercise-db) by yuhonas and contributors, released under the Unlicense.
+
+Its photos aren't included here because they aren't free to share. Without them, the app shows each exercise's initials.

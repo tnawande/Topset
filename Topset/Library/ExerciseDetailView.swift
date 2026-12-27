@@ -21,7 +21,7 @@ struct ExerciseDetailView: View {
     private func content(_ exercise: Exercise) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.section) {
-                if !exercise.imageNames.isEmpty { MovementPhoto(names: exercise.imageNames) }
+                if PhotoLoader.hasPhotos, !exercise.imageNames.isEmpty { MovementPhoto(names: exercise.imageNames) }
                 VStack(alignment: .leading, spacing: Space.tight) {
                     Text(exercise.name).font(.display).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
                     Text(exercise.primary.map(\.label).joined(separator: ", "))

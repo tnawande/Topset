@@ -7,6 +7,9 @@
 It shrinks the photos to HEIC and works out what the dataset does not say:
 which deltoid head "shoulders" means, how each exercise is loaded, and
 sensible starting rep ranges, increments and rest times.
+
+The photos aren't free to share, so keep Topset/Resources/ExerciseImages out of
+git. Without them the app shows each exercise's initials.
 """
 import concurrent.futures as cf
 import json
